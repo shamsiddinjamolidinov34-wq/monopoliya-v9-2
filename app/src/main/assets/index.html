@@ -1,0 +1,4067 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monopoliya v9.2</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #334155;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #64748b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      accent-color: #38bdf8;
+      height: 28px;
+      cursor: pointer;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) { background: #475569; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    :focus-visible {
+      outline: 3px solid #fde047;
+      outline-offset: 2px;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 980px) {
+      .app-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .btn-primary { background: #0284c7; border-color: #7dd3fc; }
+    .btn-success { background: #15803d; border-color: #86efac; }
+    .btn-warn { background: #b45309; border-color: #fcd34d; }
+    .btn-danger { background: #b91c1c; border-color: #fca5a5; }
+    .btn-purple { background: #6d28d9; border-color: #c4b5fd; }
+
+    .players-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .player-card-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      color: var(--text);
+      font-weight: normal;
+    }
+
+    .player-card-btn:hover {
+      background: #172554;
+      border-color: var(--accent);
+    }
+
+    .player-card-btn.active {
+      border-color: #fde047;
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.35);
+    }
+
+    .player-card-btn.bankrupt {
+      opacity: 0.65;
+      border-style: dashed;
+    }
+
+    .player-detail-modal {
+      background: #082f49;
+      border: 2px solid #38bdf8;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .admin-member-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #334155;
+      border: 1px solid #94a3b8;
+      margin-left: 4px;
+    }
+
+    .badge-bot { background: #7c2d12; border-color: #fdba74; }
+    .badge-online { background: #065f46; border-color: #6ee7b7; }
+    .badge-admin { background: #581c87; border-color: #d8b4fe; }
+
+    .token-dot {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      border: 2px solid #fff;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tile {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.9rem;
+    }
+
+    .tile.current-pos {
+      border-color: #38bdf8;
+      background: #0c4a6e;
+    }
+
+    .color-bar {
+      height: 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    .log-box {
+      max-height: 220px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.92rem;
+    }
+
+    .log-item {
+      padding: 4px 0;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .status-banner {
+      background: #082f49;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 1.03rem;
+    }
+
+    .exit-warning-box {
+      background: #450a0a;
+      border: 2px solid #f87171;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      color: #fecaca;
+      font-weight: 600;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .qa-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong id="appTitleText">🎲 Monopoliya v9.2</strong> — <span id="appSubtitleText">Kuzatuv rejimi, Admin boshqaruvi va Auksion</span>
+    </div>
+    <div class="controls-row" style="margin-top:0;">
+      <label style="display:flex; align-items:center; gap:6px; margin:0;">
+        <span id="langLabelText">🌐 Til:</span>
+        <select id="uiLangSelect" aria-label="Tilni tanlang">
+          <option value="uz" selected>🇺🇿 Oʻzbekcha</option>
+          <option value="ru">🇷🇺 Русский</option>
+        </select>
+      </label>
+      <button id="toggleVoiceBtn" aria-pressed="true">🔊 Ovozli sharh: YONI</button>
+      <button id="toggleSfxBtn" aria-pressed="true">🎵 Effektlar: YONI</button>
+      <button id="enrichBoardBtn" class="btn-warn">🌐 Internetdan boyitish</button>
+    </div>
+  </header>
+
+  <div id="liveAnnouncer" class="sr-only" aria-live="off"></div>
+  <div id="remoteAudiosContainer" aria-hidden="true"></div>
+
+  <main class="app-grid">
+    <!-- CHAP USTUN -->
+    <section id="mainLeftSection" aria-label="Boshqaruv va maydon">
+
+      <!-- 0. TELEFON SINTEZATORI (TTS) VA NUTQ TEZLIGI -->
+      <div class="card">
+        <h2 id="ttsSectionTitle" style="margin:0 0 8px 0; font-size:1.15rem;">🗣️ Ovozli sharh sintezatori va nutq tezligi</h2>
+
+        <div class="grid-2">
+          <div>
+            <label id="ttsEngineLabel" for="ttsEngineSelect" style="display:block; font-size:0.9rem; margin-bottom:4px;">
+              Telefon sintezatorini tanlang:
+            </label>
+            <select id="ttsEngineSelect" style="width:100%;">
+              <option value="">📱 Telefonning standart sintezatori</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="ttsRateRange" style="display:block; font-size:0.9rem; margin-bottom:4px;">
+              <span id="ttsRateLabelPrefix">Sharh oʻqish tezligi:</span> <strong id="ttsRateLabel">1.0x</strong>
+            </label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" id="rateDownBtn">➖ Sekin</button>
+              <input
+                id="ttsRateRange"
+                type="range"
+                min="0.5"
+                max="2.5"
+                step="0.1"
+                value="1.0"
+                style="flex:1;"
+              />
+              <button type="button" id="rateUpBtn">➕ Tez</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <button type="button" id="previewTtsBtn" class="btn-primary">👂 Sintezator va tezlikni tinglab koʻrish</button>
+          <button type="button" id="refreshEnginesBtn">🔄 Sintezatorlar roʻyxatini yangilash</button>
+        </div>
+      </div>
+
+      <!-- 1. O'YIN TURLARI, REJIMI VA BOT TEZLIGI -->
+      <div class="card">
+        <h2 id="modeSectionTitle" style="margin:0 0 8px 0; font-size:1.15rem;">🎮 Oʻyin turlari, rejimi va Bot tezligi</h2>
+
+        <div class="controls-row">
+          <label>
+            <span id="gameVariantLabel">🏆 Oʻyinning turlari:</span>
+            <select id="gameVariantSelect">
+              <option value="single_winner" selected>🏅 Bitta gʻolib</option>
+              <option value="single_loser">⚠️ Bitta yutqazuvchi</option>
+            </select>
+          </label>
+
+          <label>
+            <span id="boardThemeLabel">🗺️ Doska:</span>
+            <select id="boardThemeSelect">
+              <option value="auto" selected>✨ Avto (Tilga qarab)</option>
+              <option value="uzbek">🇺🇿 Oʻzbekiston doskasi</option>
+              <option value="russia">🇷🇺 Rossiya doskasi</option>
+              <option value="international">🌍 Xalqaro doska</option>
+            </select>
+          </label>
+
+          <label>
+            <span id="gameModeLabel">Rejim:</span>
+            <select id="gameModeSelect">
+              <option value="offline" selected>🤖 Offlayn (Botlar bilan)</option>
+              <option value="online_host">📡 Onlayn — Tashkilotchi</option>
+              <option value="online_join">🔗 Onlayn — Kod bilan ulanish</option>
+            </select>
+          </label>
+
+          <label>
+            <span id="playerNameLabel">Ismingiz:</span>
+            <input id="playerNameInput" type="text" value="Ochilboy" style="width:135px;" />
+          </label>
+        </div>
+
+        <div id="variantHintBox" style="margin-top:8px; font-size:0.88rem; color:#fde047;"></div>
+
+        <!-- OFFLAYN PANEL -->
+        <div id="offlinePanel" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+          <div class="controls-row">
+            <label>
+              <span id="botCountLabel">Botlar soni:</span>
+              <select id="botCountSelect">
+                <option value="1">1 ta bot (Jami 2)</option>
+                <option value="2" selected>2 ta bot (Jami 3)</option>
+                <option value="3">3 ta bot (Jami 4)</option>
+                <option value="4">4 ta bot (Jami 5)</option>
+                <option value="5">5 ta bot (Jami 6)</option>
+              </select>
+            </label>
+
+            <label>
+              <span id="botSpeedLabel">Bot yurish oraligʻi:</span>
+              <select id="botSpeedSelect">
+                <option value="7000">🐢 Juda-juda sekin (7 soniya)</option>
+                <option value="5000">🐢 Juda sekin (5 soniya)</option>
+                <option value="3500" selected>🚶 Sekin (3.5 soniya)</option>
+                <option value="2200">⚖️ Oʻrtacha (2.2 soniya)</option>
+                <option value="1200">⚡ Tez (1.2 soniya)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="controls-row">
+            <button id="addOneBotBtn" class="btn-purple">➕ +1 Bot qoʻshish</button>
+          </div>
+        </div>
+
+        <!-- ONLAYN PANEL -->
+        <div id="onlinePanel" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+          <div class="grid-2">
+            <div>
+              <label id="serverAddrLabel" for="serverAddressInput" style="display:block; font-size:0.88rem; margin-bottom:4px;">
+                Server manzili:
+              </label>
+              <input id="serverAddressInput" type="text" value="nvdaremote.com" style="width:100%;" />
+            </div>
+            <div>
+              <label id="roomCodeLabel" for="roomCodeInput" style="display:block; font-size:0.88rem; margin-bottom:4px;">
+                Xona kodi:
+              </label>
+              <input id="roomCodeInput" type="text" placeholder="Masalan: 7744" style="width:100%;" />
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button id="createRoomBtn" class="btn-primary">📡 Serverga ulanish va xona ochish</button>
+            <button id="joinRoomBtn" class="btn-success">🔗 Kod orqali ulanish</button>
+            <button id="toggleMicBtn" class="btn-purple" aria-pressed="false">🎙️ Mikrofon: OʻCHIQ (M)</button>
+            <button id="leaveOnlineBtn" class="btn-danger" style="display:none;">🚪 Oʻyindan chiqish</button>
+          </div>
+
+          <div id="onlineStatusBox" style="margin-top:8px; font-size:0.9rem; color:#fde047;"></div>
+
+          <!-- ONLAYN YOZMA CHAT -->
+          <div id="onlineChatBox" style="display:none; margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+            <strong id="onlineChatTitle" style="color:#7dd3fc;">💬 Xona ichidagi yozma suhbat</strong>
+            <div id="onlineChatMessages" class="log-box" style="max-height:150px; margin-top:6px;"></div>
+            <div class="controls-row" style="margin-top:8px;">
+              <input id="onlineChatInput" type="text" placeholder="Xabar yozing..." style="flex:1; min-width:160px;" />
+              <button id="sendOnlineChatBtn" type="button" class="btn-primary">📤 Yuborish</button>
+            </div>
+          </div>
+
+          <!-- TASHKILOTCHI ADMIN PANELI -->
+          <div id="hostAdminPanel" style="display:none; margin-top:12px; padding-top:10px; border-top:1px dashed var(--border);">
+            <strong id="hostAdminTitle" style="color:#d8b4fe;">🛡️ Tashkilotchi (Admin) — Xona boshqaruvi</strong>
+            <div id="hostAdminMembersList" style="margin-top:6px;"></div>
+            <div id="hostBlockedList" style="margin-top:8px; font-size:0.86rem; color:#fca5a5;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. O'YIN BOSHQARUVI: BOSHLASH / PAUZA / MUDDATIDAN OLDIN TUGATISH -->
+      <div class="card">
+        <div id="statusBanner" class="status-banner"></div>
+
+        <!-- Nazad (Orqaga) ogohlantirish oynasi -->
+        <div id="backExitWarningBox" class="exit-warning-box" style="display:none;" role="alert">
+          <div id="backExitWarningText"></div>
+          <div class="controls-row" style="margin-top:8px;">
+            <button id="confirmLeaveMatchBtn" type="button" class="btn-danger">🚪 Ha, chiqish</button>
+            <button id="cancelLeaveMatchBtn" type="button" class="btn-success">↩️ Oʻyinda qolish</button>
+          </div>
+        </div>
+
+        <!-- Asosiy boshlash / pauza / muddatidan oldin tugatish menyusi -->
+        <div id="matchLifecycleBar" class="controls-row" role="group">
+          <button id="startGameBtn" class="btn-success">▶️ Oʻyinni boshlash</button>
+          <button id="pauseGameBtn" class="btn-warn" style="display:none;" aria-pressed="false">⏸️ Pauza qilish</button>
+          <button id="earlyFinishBtn" class="btn-danger" style="display:none;">🛑 Oʻyinni muddatidan oldin tugatish</button>
+        </div>
+
+        <div class="controls-row">
+          <button id="rollDiceBtn" class="btn-success" disabled>🎲 Zar tashlash (Space)</button>
+          <button id="buyPropBtn" class="btn-primary" disabled>🏠 Sotib olish (B)</button>
+          <button id="buildHouseBtn" disabled>🏗️ Uy qurish (+1)</button>
+          <button id="mortgageBtn" disabled>🏦 Garov / Yechish</button>
+          <button id="payJailFineBtn" disabled>🔓 Qamoqdan jarima ($50)</button>
+          <button id="endTurnBtn" class="btn-warn" disabled>➡️ Yurishni tugatish (E)</button>
+          <button id="readStateBtn">📢 Holatni ovozda ayt (R)</button>
+          <button id="rulesHelpBtn">📖 Qoidalar (H)</button>
+        </div>
+
+        <div id="diceResult" style="margin-top:10px; font-weight:700; color:#fde047;"></div>
+      </div>
+
+      <!-- 2.5. AUKSION PANELI (BANKROT MULKLARI UCHUN) -->
+      <div id="auctionPanel" class="card" style="display:none; border-color:#f59e0b; background:#1c1917;" role="region">
+        <h2 id="auctionTitle" style="margin:0 0 8px 0; font-size:1.15rem; color:#fde047;">🏛️ Bankrot mulki auksioni</h2>
+        <div id="auctionInfoBox" style="font-size:0.95rem; margin-bottom:10px;"></div>
+
+        <div id="auctionStartBox" class="controls-row" style="display:none;">
+          <label for="auctionStartPriceInput">
+            <span id="auctionStartPriceLabel">Boshlangʻich narx ($):</span>
+          </label>
+          <input id="auctionStartPriceInput" type="number" min="1" step="10" value="50" style="width:120px;" />
+          <button id="openAuctionBtn" type="button" class="btn-warn">🔨 Auksionni boshlash</button>
+        </div>
+
+        <div id="auctionBidBox" class="controls-row" style="display:none;">
+          <label for="auctionBidPriceInput">
+            <span id="auctionBidPriceLabel">Yangi narx ($):</span>
+          </label>
+          <input id="auctionBidPriceInput" type="number" min="1" step="10" value="60" style="width:120px;" />
+          <button id="placeBidBtn" type="button" class="btn-success">💰 Narxni koʻtarish</button>
+          <button id="passAuctionBtn" type="button" class="btn-danger">✋ Roziman</button>
+        </div>
+      </div>
+
+      <!-- 3. O'YINCHILAR VA BOTLAR -->
+      <div class="card">
+        <h2 id="playersSectionTitle" style="margin:0 0 4px 0; font-size:1.15rem;">👥 Oʻyinchilar va Botlar holati</h2>
+        <p id="playersHintText" style="margin:0 0 8px 0; font-size:0.88rem; color:var(--muted);"></p>
+        <div id="playersContainer" class="players-list"></div>
+        <div id="playerDetailPanel" class="player-detail-modal" style="display:none;" tabindex="-1"></div>
+      </div>
+
+      <!-- 4. MAYDON KATAKLARI -->
+      <div class="card">
+        <h2 id="boardSectionTitle" style="margin:0 0 6px 0; font-size:1.15rem;">🗺️ Oʻyin maydoni kataklari (24 katakli sikl)</h2>
+        <div id="boardContainer" class="board-grid"></div>
+      </div>
+    </section>
+
+    <!-- O'NG USTUN: JURNAL VA GEMINI -->
+    <aside id="mainRightAside">
+      <div class="card">
+        <h2 id="logSectionTitle" style="margin:0 0 6px 0; font-size:1.15rem;">📜 Voqealar jurnali</h2>
+        <div id="logContainer" class="log-box"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="geminiSectionTitle" style="margin:0 0 6px 0; font-size:1.15rem;">🔑 Gemini API kaliti va savol qoldirish</h2>
+        <div style="margin-bottom:8px;">
+          <label id="geminiKeyLabel" for="geminiKeyInput" style="display:block; font-size:0.9rem; margin-bottom:4px;">
+            Gemini API kaliti:
+          </label>
+          <input id="geminiKeyInput" type="password" placeholder="AIza..." style="width:100%;" autocomplete="off" />
+        </div>
+
+        <div style="margin-bottom:8px;">
+          <label id="questionLabel" for="questionTextarea" style="display:block; font-size:0.9rem; margin-bottom:4px;">
+            Savolingizni yozing:
+          </label>
+          <textarea id="questionTextarea" rows="3" placeholder="Ilova boʻyicha savolingiz..." style="width:100%;"></textarea>
+        </div>
+
+        <div class="controls-row">
+          <button id="submitQuestionBtn" class="btn-primary">📎 Savolni saqlash va Geminiʼdan soʻrash</button>
+          <button id="clearQuestionsBtn">🗑️ Tozalash</button>
+        </div>
+
+        <div id="questionsList"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. TO'LIQ SOF IKKI TILLILIK (O'ZBEKCHA VA RUSCHA - ARALASHMASDAN)
+    // =========================================================================
+    const STORAGE_KEY_LANG = "monopoly_lang_v9";
+    let uiLang = localStorage.getItem(STORAGE_KEY_LANG) || "uz";
+    if (!["uz", "ru"].includes(uiLang)) uiLang = "uz";
+
+    const I18N = {
+      uz: {
+        appTitle: "🎲 Monopoliya v9.2",
+        appSubtitle: "Kuzatuv rejimi, Admin boshqaruvi va Auksion",
+        langLabel: "🌐 Til:",
+        voiceOn: "🔊 Ovozli sharh: YONI",
+        voiceOff: "🔇 Ovozli sharh: OʻCHIQ",
+        sfxOn: "🎵 Effektlar: YONI",
+        sfxOff: "🔕 Effektlar: OʻCHIQ",
+        enrichBtn: "🌐 Internetdan boyitish",
+        ttsSectionTitle: "🗣️ Ovozli sharh sintezatori va nutq tezligi",
+        ttsEngineLabel: "Telefon sintezatorini tanlang:",
+        defaultEngine: "📱 Telefonning standart sintezatori",
+        ttsRateLabelPrefix: "Sharh oʻqish tezligi:",
+        rateDown: "➖ Sekin",
+        rateUp: "➕ Tez",
+        previewTts: "👂 Sintezator va tezlikni tinglab koʻrish",
+        refreshEngines: "🔄 Sintezatorlar roʻyxatini yangilash",
+        modeSectionTitle: "🎮 Oʻyin turlari, rejimi va Bot tezligi",
+        gameVariantLabel: "🏆 Oʻyinning turlari:",
+        boardThemeLabel: "🗺️ Doska:",
+        themeAuto: "✨ Avto (Tilga qarab)",
+        themeUzbek: "🇺🇿 Oʻzbekiston doskasi",
+        themeRussia: "🇷🇺 Rossiya doskasi",
+        themeInternational: "🌍 Xalqaro doska",
+        activeThemeLabel: "Joriy doska",
+        variantSingleWinner: "🏅 Bitta gʻolib",
+        variantSingleLoser: "⚠️ Bitta yutqazuvchi",
+        variantHintWinner: "«Bitta gʻolib» turi: oxirgi 1 nafar oʻyinchi qolguncha oʻynaladi va 1 ta gʻolib aniqlanadi. Bankrot boʻlgan oʻyinchi kuzatuvchi sifatida oʻyinni oxirigacha kuzatishi mumkin.",
+        variantHintLoser: "«Bitta yutqazuvchi» turi: birinchi 1 nafar oʻyinchi bankrot boʻlishi bilanoq oʻyin tugaydi va 1 ta yutqazuvchi qayd etiladi.",
+        gameModeLabel: "Rejim:",
+        modeOffline: "🤖 Offlayn (Botlar bilan)",
+        modeHost: "📡 Onlayn — Tashkilotchi",
+        modeJoin: "🔗 Onlayn — Kod bilan ulanish",
+        playerNameLabel: "Ismingiz:",
+        botCountLabel: "Botlar soni:",
+        botCountOpt1: "1 ta bot (Jami 2)",
+        botCountOpt2: "2 ta bot (Jami 3)",
+        botCountOpt3: "3 ta bot (Jami 4)",
+        botCountOpt4: "4 ta bot (Jami 5)",
+        botCountOpt5: "5 ta bot (Jami 6)",
+        botSpeedLabel: "Bot yurish oraligʻi:",
+        botSpeed5000: "🐢 Juda sekin (5 soniya)",
+        botSpeed7000: "🐢 Juda-juda sekin (7 soniya)",
+        botSpeed3500: "🚶 Sekin (3.5 soniya)",
+        botSpeed2200: "⚖️ Oʻrtacha (2.2 soniya)",
+        botSpeed1200: "⚡ Tez (1.2 soniya)",
+        addOneBot: "➕ +1 Bot qoʻshish",
+        serverAddrLabel: "Server manzili:",
+        roomCodeLabel: "Xona kodi:",
+        roomCodePlaceholder: "Masalan: 7744",
+        createRoom: "📡 Serverga ulanish va xona ochish",
+        joinRoom: "🔗 Kod orqali ulanish",
+        micOff: "🎙️ Mikrofon: OʻCHIQ (M)",
+        micOn: "🎙️ Mikrofon: YONI (M)",
+        leaveOnlineBtn: "🚪 Oʻyindan chiqish",
+        onlineWaitingHint: "Onlayn ulanish kutilmoqda. Server manzili va xona kodini kiriting.",
+        hostAdminTitle: "🛡️ Tashkilotchi (Admin) — Xona boshqaruvi",
+        onlineChatTitle: "💬 Xona ichidagi yozma suhbat",
+        onlineChatPlaceholder: "Xabar yozing...",
+        sendOnlineChatBtn: "📤 Yuborish",
+        noChatMessagesYet: "Hozircha xabarlar yoʻq.",
+        kickBtn: "👢 Chiqarib yuborish",
+        blockBtn: "🚫 Bloklash",
+        unblockBtn: "✅ Blokdan chiqarish",
+        noGuestsYet: "Hozircha ulangan boshqa aʼzolar yoʻq.",
+        blockedListPrefix: "Bloklangan foydalanuvchilar",
+        startGameBtn: "▶️ Oʻyinni boshlash",
+        pauseGameBtn: "⏸️ Pauza qilish",
+        resumeGameBtn: "▶️ Davom ettirish",
+        earlyFinishBtn: "🛑 Oʻyinni muddatidan oldin tugatish",
+        auctionTitle: "🏛️ Bankrot mulki auksioni",
+        auctionStartPriceLabel: "Boshlangʻich narx ($):",
+        openAuctionBtn: "🔨 Auksionni boshlash",
+        auctionBidPriceLabel: "Yangi narx ($):",
+        placeBidBtn: "💰 Narxni koʻtarish",
+        passAuctionBtn: "✋ Roziman",
+        rollDice: "🎲 Zar tashlash (Space)",
+        buyProp: "🏠 Sotib olish (B)",
+        buildHouse: "🏗️ Uy qurish (+1)",
+        mortgage: "🏦 Garov / Yechish",
+        payJailFine: "🔓 Qamoqdan jarima ($50)",
+        endTurn: "➡️ Yurishni tugatish (E)",
+        readState: "📢 Holatni ovozda ayt (R)",
+        rulesHelp: "📖 Qoidalar (H)",
+        playersSectionTitle: "👥 Oʻyinchilar va Botlar holati",
+        playersHint: "Istalgan raqib yoki bot ustiga bosing — uning puli, katagi va mulklari koʻrsatiladi hamda ovozda oʻqiladi.",
+        boardSectionTitle: "🗺️ Oʻyin maydoni kataklari (24 katakli sikl)",
+        logSectionTitle: "📜 Voqealar jurnali",
+        geminiSectionTitle: "🔑 Gemini API kaliti va savol qoldirish",
+        geminiKeyLabel: "Gemini API kaliti:",
+        questionLabel: "Savolingizni yozing:",
+        questionPlaceholder: "Ilova boʻyicha savolingiz...",
+        submitQuestion: "📎 Savolni saqlash va Geminiʼdan soʻrash",
+        clearQuestions: "🗑️ Tozalash",
+        dicePrefix: "Zarlar",
+        doubleTag: "Qoʻsh zar",
+        botBadge: "BOT",
+        onlineBadge: "ONLAYN",
+        adminBadge: "ADMIN",
+        youBadge: "SIZ",
+        moneyLabel: "Mablagʻ",
+        tileLabel: "Katak",
+        propsLabel: "Mulklar",
+        bankruptText: "Bankrot (Kuzatuvchi)",
+        jailedText: "Qamoqda",
+        turnText: "Navbatda",
+        waitingText: "Kutmoqda",
+        pausedText: "Pauzada",
+        priceShort: "Narx",
+        rentShort: "Ijara",
+        housesShort: "Uy",
+        auctionTag: "[AUKSION]",
+        mortgagedTag: "[GAROV]",
+        ownerLabel: "Ega",
+        freeTile: "Boʻsh",
+        taxShort: "Soliq",
+        specialTile: "Maxsus katak",
+        yourTurnTag: "(SIZNING NAVBATINGIZ)",
+        spectatorTag: "[KUZATUV REJIMI]",
+        notStartedBanner: "Oʻyin hali boshlanmagan. Boshlash uchun «Oʻyinni boshlash» tugmasini bosing.",
+        pausedBanner: "⏸️ Oʻyin pauzada. Davom ettirish yoki muddatidan oldin tugatish mumkin.",
+        lobbyBanner: "Onlayn kutish xonasi: {n} nafar oʻyinchi ulangan. Boshlash uchun «Oʻyinni boshlash» tugmasini bosing.",
+        gameOverWinnerBanner: "Oʻyin yakunlandi! Gʻolib: {winner}.",
+        gameOverLoserBanner: "Oʻyin yakunlandi! Yutqazuvchi: {loser}. Yetakchi: {leader}.",
+        earlyEndedBanner: "Oʻyin muddatidan oldin tugatildi. Yetakchi: {leader}.",
+        backWarnSingleLoser: "Siz oʻyindan chiqmoqchisiz, agar yana harakatni takrorlasangiz oʻyin sizni magʻlubiyatingiz bilan tugaydi va siz oʻyindan chiqasiz.",
+        backWarnSingleWinner: "Siz oʻyindan chiqmoqchisiz, agar yana harakatni takrorlasangiz siz oʻyindan chiqib ketasiz va mulklaringiz auksionga qoʻyiladi.",
+        confirmLeaveBtn: "🚪 Ha, chiqish",
+        cancelLeaveBtn: "↩️ Oʻyinda qolish"
+      },
+      ru: {
+        appTitle: "🎲 Монополия v9.2",
+        appSubtitle: "Режим наблюдателя, права админа и аукцион",
+        langLabel: "🌐 Язык:",
+        voiceOn: "🔊 Озвучка: ВКЛ",
+        voiceOff: "🔇 Озвучка: ВЫКЛ",
+        sfxOn: "🎵 Звуки: ВКЛ",
+        sfxOff: "🔕 Звуки: ВЫКЛ",
+        enrichBtn: "🌐 Обогатить из сети",
+        ttsSectionTitle: "🗣️ Синтезатор речи и скорость озвучки",
+        ttsEngineLabel: "Выберите синтезатор телефона:",
+        defaultEngine: "📱 Стандартный синтезатор телефона",
+        ttsRateLabelPrefix: "Скорость речи:",
+        rateDown: "➖ Медленнее",
+        rateUp: "➕ Быстрее",
+        previewTts: "👂 Прослушать синтезатор и скорость",
+        refreshEngines: "🔄 Обновить список синтезаторов",
+        modeSectionTitle: "🎮 Виды игры, режим и скорость ботов",
+        gameVariantLabel: "🏆 Виды игры:",
+        boardThemeLabel: "🗺️ Доска:",
+        themeAuto: "✨ Авто (По языку)",
+        themeUzbek: "🇺🇿 Доска Узбекистана",
+        themeRussia: "🇷🇺 Доска России",
+        themeInternational: "🌍 Международная доска",
+        activeThemeLabel: "Текущая доска",
+        variantSingleWinner: "🏅 Один победитель",
+        variantSingleLoser: "⚠️ Один проигравший",
+        variantHintWinner: "Вид «Один победитель»: игра идёт до последнего оставшегося игрока и определяется 1 победитель. Обанкротившийся игрок остаётся наблюдателем до конца игры.",
+        variantHintLoser: "Вид «Один проигравший»: игра завершается при банкротстве первого игрока и фиксируется 1 проигравший.",
+        gameModeLabel: "Режим:",
+        modeOffline: "🤖 Офлайн (С ботами)",
+        modeHost: "📡 Онлайн — Организатор",
+        modeJoin: "🔗 Онлайн — Подключиться по коду",
+        playerNameLabel: "Ваше имя:",
+        botCountLabel: "Число ботов:",
+        botCountOpt1: "1 бот (Всего 2)",
+        botCountOpt2: "2 бота (Всего 3)",
+        botCountOpt3: "3 бота (Всего 4)",
+        botCountOpt4: "4 бота (Всего 5)",
+        botCountOpt5: "5 ботов (Всего 6)",
+        botSpeedLabel: "Интервал хода бота:",
+        botSpeed5000: "🐢 Очень медленно (5 сек)",
+        botSpeed7000: "🐢 Совсем медленно (7 сек)",
+        botSpeed3500: "🚶 Медленно (3.5 сек)",
+        botSpeed2200: "⚖️ Средне (2.2 сек)",
+        botSpeed1200: "⚡ Быстро (1.2 сек)",
+        addOneBot: "➕ Добавить +1 бота",
+        serverAddrLabel: "Адрес сервера:",
+        roomCodeLabel: "Код комнаты:",
+        roomCodePlaceholder: "Например: 7744",
+        createRoom: "📡 Подключиться и открыть комнату",
+        joinRoom: "🔗 Подключиться по коду",
+        micOff: "🎙️ Микрофон: ВЫКЛ (M)",
+        micOn: "🎙️ Микрофон: ВКЛ (M)",
+        leaveOnlineBtn: "🚪 Выйти из игры",
+        onlineWaitingHint: "Ожидание онлайн-подключения. Введите адрес сервера и код комнаты.",
+        hostAdminTitle: "🛡️ Организатор (Админ) — Управление комнатой",
+        onlineChatTitle: "💬 Чат внутри комнаты",
+        onlineChatPlaceholder: "Напишите сообщение...",
+        sendOnlineChatBtn: "📤 Отправить",
+        noChatMessagesYet: "Сообщений пока нет.",
+        kickBtn: "👢 Исключить",
+        blockBtn: "🚫 Заблокировать",
+        unblockBtn: "✅ Разблокировать",
+        noGuestsYet: "Пока нет других подключённых участников.",
+        blockedListPrefix: "Заблокированные участники",
+        startGameBtn: "▶️ Начать игру",
+        pauseGameBtn: "⏸️ Пауза",
+        resumeGameBtn: "▶️ Продолжить",
+        earlyFinishBtn: "🛑 Завершить игру досрочно",
+        auctionTitle: "🏛️ Аукцион имущества банкрота",
+        auctionStartPriceLabel: "Начальная цена ($):",
+        openAuctionBtn: "🔨 Открыть аукцион",
+        auctionBidPriceLabel: "Новая цена ($):",
+        placeBidBtn: "💰 Повысить ставку",
+        passAuctionBtn: "✋ Согласен (Пас)",
+        rollDice: "🎲 Бросить кости (Space)",
+        buyProp: "🏠 Купить (B)",
+        buildHouse: "🏗️ Построить дом (+1)",
+        mortgage: "🏦 Залог / Выкуп",
+        payJailFine: "🔓 Штраф из тюрьмы ($50)",
+        endTurn: "➡️ Завершить ход (E)",
+        readState: "📢 Озвучить состояние (R)",
+        rulesHelp: "📖 Правила (H)",
+        playersSectionTitle: "👥 Состояние игроков и ботов",
+        playersHint: "Нажмите на соперника или бота — отобразятся и озвучатся его деньги, клетка и имущество.",
+        boardSectionTitle: "🗺️ Клетки игрового поля (цикл 24 клетки)",
+        logSectionTitle: "📜 Журнал событий",
+        geminiSectionTitle: "🔑 Ключ Gemini API и вопросы",
+        geminiKeyLabel: "Ключ Gemini API:",
+        questionLabel: "Напишите ваш вопрос:",
+        questionPlaceholder: "Ваш вопрос по приложению...",
+        submitQuestion: "📎 Сохранить и спросить Gemini",
+        clearQuestions: "🗑️ Очистить",
+        dicePrefix: "Кости",
+        doubleTag: "Дубль",
+        botBadge: "БОТ",
+        onlineBadge: "ОНЛАЙН",
+        adminBadge: "АДМИН",
+        youBadge: "ВЫ",
+        moneyLabel: "Деньги",
+        tileLabel: "Клетка",
+        propsLabel: "Имущество",
+        bankruptText: "Банкрот (Наблюдатель)",
+        jailedText: "В тюрьме",
+        turnText: "Ходит",
+        waitingText: "Ждёт",
+        pausedText: "На паузе",
+        priceShort: "Цена",
+        rentShort: "Рента",
+        housesShort: "Дома",
+        auctionTag: "[АУКЦИОН]",
+        mortgagedTag: "[ЗАЛОГ]",
+        ownerLabel: "Владелец",
+        freeTile: "Свободно",
+        taxShort: "Налог",
+        specialTile: "Особая клетка",
+        yourTurnTag: "(ВАШ ХОД)",
+        spectatorTag: "[РЕЖИМ НАБЛЮДАТЕЛЯ]",
+        notStartedBanner: "Игра ещё не начата. Нажмите «Начать игру».",
+        pausedBanner: "⏸️ Игра на паузе. Можно продолжить или завершить досрочно.",
+        lobbyBanner: "Онлайн-комната: подключено игроков {n}. Нажмите «Начать игру».",
+        gameOverWinnerBanner: "Игра окончена! Победитель: {winner}.",
+        gameOverLoserBanner: "Игра окончена! Проигравший: {loser}. Лидер: {leader}.",
+        earlyEndedBanner: "Игра завершена досрочно. Лидер: {leader}.",
+        backWarnSingleLoser: "Вы собираетесь выйти из игры. Если вы повторите это действие, игра завершится вашим поражением и вы выйдете из игры.",
+        backWarnSingleWinner: "Вы собираетесь выйти из игры. Если вы повторите это действие, вы выйдете из игры, а ваше имущество будет выставлено на аукцион.",
+        confirmLeaveBtn: "🚪 Да, выйти",
+        cancelLeaveBtn: "↩️ Остаться в игре"
+      }
+    };
+
+    const TILE_NAMES_RU = {
+      0: "СТАРТ",
+      1: "Центр Ташкента",
+      2: "Общественная казна",
+      3: "Регистан Самарканда",
+      4: "Подоходный налог",
+      5: "Железная дорога Афросиаб",
+      6: "Арк Бухары",
+      7: "Карта Шанса",
+      8: "Ичан-Кала Хивы",
+      9: "Тюрьма",
+      10: "Парк Ферганы",
+      11: "Электросеть",
+      12: "Парк Бобура Андижана",
+      13: "Ташкентский экспресс",
+      14: "Музей Савицкого Нукуса",
+      15: "Общественная казна",
+      16: "Фаёзтепа Термеза",
+      17: "Бесплатная стоянка",
+      18: "Горный центр Навои",
+      19: "Карта Шанса",
+      20: "Зомин Джизака",
+      21: "Налог на роскошь",
+      22: "Отправляйтесь в тюрьму",
+      23: "Сиёб Самарканда"
+    };
+
+    function t(key) {
+      return (I18N[uiLang] && I18N[uiLang][key]) || I18N.uz[key] || key;
+    }
+
+    const BOARD_THEMES_MAP = {
+      uzbek: {
+        uz: {
+          0: "START",
+          1: "Toshkent Markazi",
+          2: "Jamiyat Xazinasi",
+          3: "Samarqand Registon",
+          4: "Daromad Soligʻi",
+          5: "Afrosiyob Temiryoʻli",
+          6: "Buxoro Ark",
+          7: "Imkoniyat Kartasi",
+          8: "Xiva Ichan Qalʼa",
+          9: "Qamoq",
+          10: "Fargʻona Bogʻi",
+          11: "Elektr Tarmogʻi",
+          12: "Andijon Bobur Bogʻi",
+          13: "Toshkent Ekspressi",
+          14: "Nukus Savitskiy",
+          15: "Jamiyat Xazinasi",
+          16: "Termiz Fayoztepa",
+          17: "Bepul Toʻxtash Joyi",
+          18: "Navoiy Konchilik",
+          19: "Imkoniyat Kartasi",
+          20: "Jizzax Zomin",
+          21: "Hashamat Soligʻi",
+          22: "Qamoqqa Yuborish",
+          23: "Samarqand Siyob"
+        },
+        ru: {
+          0: "СТАРТ",
+          1: "Центр Ташкента",
+          2: "Общественная казна",
+          3: "Регистан Самарканда",
+          4: "Подоходный налог",
+          5: "Железная дорога Афросиаб",
+          6: "Арк Бухары",
+          7: "Карта Шанса",
+          8: "Ичан-Кала Хивы",
+          9: "Тюрьма",
+          10: "Парк Ферганы",
+          11: "Электросеть",
+          12: "Парк Бобура Андижана",
+          13: "Ташкентский экспресс",
+          14: "Музей Савицкого Нукуса",
+          15: "Общественная казна",
+          16: "Фаёзтепа Термеза",
+          17: "Бесплатная стоянка",
+          18: "Горный центр Навои",
+          19: "Карта Шанса",
+          20: "Зомин Джизака",
+          21: "Налог на роскошь",
+          22: "Отправляйтесь в тюрьму",
+          23: "Сиёб Самарканда"
+        }
+      },
+      russia: {
+        uz: {
+          0: "START",
+          1: "Qozon Kremli",
+          2: "Jamiyat Xazinasi",
+          3: "Sankt-Peterburg Nevskiy",
+          4: "Daromad Soligʻi",
+          5: "Transsibir Temiryoʻli",
+          6: "Yekaterinburg markazi",
+          7: "Imkoniyat Kartasi",
+          8: "Novosibirsk maydoni",
+          9: "Qamoq",
+          10: "Sochi sohil boʻyi",
+          11: "Elektr Tarmogʻi",
+          12: "Vladivostok koʻrfazi",
+          13: "Sapsan Ekspressi",
+          14: "Nijniy Novgorod Kremli",
+          15: "Jamiyat Xazinasi",
+          16: "Baykal sohili",
+          17: "Bepul Toʻxtash Joyi",
+          18: "Krasnoyarsk markazi",
+          19: "Imkoniyat Kartasi",
+          20: "Samara maydoni",
+          21: "Hashamat Soligʻi",
+          22: "Qamoqqa Yuborish",
+          23: "Moskva Qizil Maydon"
+        },
+        ru: {
+          0: "СТАРТ",
+          1: "Казанский Кремль",
+          2: "Общественная казна",
+          3: "Невский проспект СПб",
+          4: "Подоходный налог",
+          5: "Транссибирская магистраль",
+          6: "Центр Екатеринбурга",
+          7: "Карта Шанса",
+          8: "Площадь Новосибирска",
+          9: "Тюрьма",
+          10: "Набережная Сочи",
+          11: "Электросеть",
+          12: "Бухта Владивостока",
+          13: "Экспресс Сапсан",
+          14: "Нижегородский Кремль",
+          15: "Общественная казна",
+          16: "Берег Байкала",
+          17: "Бесплатная стоянка",
+          18: "Центр Красноярска",
+          19: "Карта Шанса",
+          20: "Площадь Самары",
+          21: "Налог на роскошь",
+          22: "Отправляйтесь в тюрьму",
+          23: "Красная площадь Москвы"
+        }
+      },
+      international: {
+        uz: {
+          0: "START",
+          1: "Samarqand Registon",
+          2: "Jamiyat Xazinasi",
+          3: "Moskva Qizil Maydon",
+          4: "Daromad Soligʻi",
+          5: "Buyuk Ipak Yoʻli Ekspressi",
+          6: "Istanbul Bosfor",
+          7: "Imkoniyat Kartasi",
+          8: "Sankt-Peterburg Nevskiy",
+          9: "Qamoq",
+          10: "Toshkent Markazi",
+          11: "Xalqaro Energiya Tarmogʻi",
+          12: "Qozon Kremli",
+          13: "Yevro-Osiyo Temiryoʻli",
+          14: "Dubay markazi",
+          15: "Jamiyat Xazinasi",
+          16: "Seul markazi",
+          17: "Bepul Toʻxtash Joyi",
+          18: "Tokio Ginza",
+          19: "Imkoniyat Kartasi",
+          20: "Buxoro Ark",
+          21: "Hashamat Soligʻi",
+          22: "Qamoqqa Yuborish",
+          23: "Xalqaro Markaz"
+        },
+        ru: {
+          0: "СТАРТ",
+          1: "Регистан Самарканда",
+          2: "Общественная казна",
+          3: "Красная площадь Москвы",
+          4: "Подоходный налог",
+          5: "Экспресс Великого Шёлкового пути",
+          6: "Босфор Стамбула",
+          7: "Карта Шанса",
+          8: "Невский проспект СПб",
+          9: "Тюрьма",
+          10: "Центр Ташкента",
+          11: "Международная энергосеть",
+          12: "Казанский Кремль",
+          13: "Евразийская железная дорога",
+          14: "Центр Дубая",
+          15: "Общественная казна",
+          16: "Центр Сеула",
+          17: "Бесплатная стоянка",
+          18: "Токио Гинза",
+          19: "Карта Шанса",
+          20: "Арк Бухары",
+          21: "Налог на роскошь",
+          22: "Отправляйтесь в тюрьму",
+          23: "Международный центр"
+        }
+      }
+    };
+
+    function resolveEffectiveBoardTheme() {
+      const selTheme = state.boardThemePreference || "auto";
+      if (selTheme !== "auto") return selTheme;
+
+      // Onlayn o'yinda o'yinchilar tillari aralash (ham 'uz', ham 'ru' bo'lsa) -> avtomatik Xalqaro doska!
+      if (state.mode.startsWith("online") && Array.isArray(state.players) && state.players.length > 1) {
+        const langs = new Set(
+          state.players
+            .filter((p) => !p.isBot)
+            .map((p) => (p.lang === "ru" ? "ru" : "uz"))
+        );
+        if (langs.has("uz") && langs.has("ru")) {
+          return "international";
+        }
+      }
+
+      return uiLang === "ru" ? "russia" : "uzbek";
+    }
+
+    function getThemeDisplayLabel(themeKey) {
+      if (themeKey === "international") return t("themeInternational");
+      if (themeKey === "russia") return t("themeRussia");
+      return t("themeUzbek");
+    }
+
+    function getTileDisplayName(tile) {
+      if (!tile) return "";
+      const effTheme = resolveEffectiveBoardTheme();
+      const langBucket = uiLang === "ru" ? "ru" : "uz";
+      if (uiLang === "ru" && tile.enrichedRuName && effTheme === "uzbek") {
+        return tile.enrichedRuName;
+      }
+      const themeSet = BOARD_THEMES_MAP[effTheme] || BOARD_THEMES_MAP.uzbek;
+      const namesObj = themeSet[langBucket] || themeSet.uz;
+      if (namesObj && namesObj[tile.id]) {
+        return namesObj[tile.id];
+      }
+      return tile.name;
+    }
+
+    function applyStaticTranslations() {
+      document.documentElement.lang = uiLang;
+      document.title = uiLang === "ru" ? "Монополия v9.2" : "Monopoliya v9.2";
+      document.getElementById("appTitleText").textContent = t("appTitle");
+      document.getElementById("appSubtitleText").textContent = t("appSubtitle");
+      document.getElementById("langLabelText").textContent = t("langLabel");
+      document.getElementById("toggleVoiceBtn").textContent = voiceEnabled ? t("voiceOn") : t("voiceOff");
+      document.getElementById("toggleSfxBtn").textContent = sfxEnabled ? t("sfxOn") : t("sfxOff");
+      document.getElementById("enrichBoardBtn").textContent = t("enrichBtn");
+      document.getElementById("ttsSectionTitle").textContent = t("ttsSectionTitle");
+      document.getElementById("ttsEngineLabel").textContent = t("ttsEngineLabel");
+      document.getElementById("ttsRateLabelPrefix").textContent = t("ttsRateLabelPrefix");
+      document.getElementById("rateDownBtn").textContent = t("rateDown");
+      document.getElementById("rateUpBtn").textContent = t("rateUp");
+      document.getElementById("previewTtsBtn").textContent = t("previewTts");
+      document.getElementById("refreshEnginesBtn").textContent = t("refreshEngines");
+      document.getElementById("modeSectionTitle").textContent = t("modeSectionTitle");
+      document.getElementById("gameVariantLabel").textContent = t("gameVariantLabel");
+
+      const varSel = document.getElementById("gameVariantSelect");
+      varSel.options[0].text = t("variantSingleWinner");
+      varSel.options[1].text = t("variantSingleLoser");
+
+      const themeSel = document.getElementById("boardThemeSelect");
+      if (themeSel && themeSel.options.length >= 4) {
+        themeSel.options[0].text = t("themeAuto");
+        themeSel.options[1].text = t("themeUzbek");
+        themeSel.options[2].text = t("themeRussia");
+        themeSel.options[3].text = t("themeInternational");
+      }
+      const bThemeLbl = document.getElementById("boardThemeLabel");
+      if (bThemeLbl) bThemeLbl.textContent = t("boardThemeLabel");
+
+      const modeSel = document.getElementById("gameModeSelect");
+      modeSel.options[0].text = t("modeOffline");
+      modeSel.options[1].text = t("modeHost");
+      modeSel.options[2].text = t("modeJoin");
+
+      document.getElementById("playerNameLabel").textContent = t("playerNameLabel");
+      document.getElementById("botCountLabel").textContent = t("botCountLabel");
+
+      const botCntSel = document.getElementById("botCountSelect");
+      botCntSel.options[0].text = t("botCountOpt1");
+      botCntSel.options[1].text = t("botCountOpt2");
+      botCntSel.options[2].text = t("botCountOpt3");
+      botCntSel.options[3].text = t("botCountOpt4");
+      botCntSel.options[4].text = t("botCountOpt5");
+
+      document.getElementById("botSpeedLabel").textContent = t("botSpeedLabel");
+      const botSpdSel = document.getElementById("botSpeedSelect");
+      botSpdSel.options[0].text = t("botSpeed7000");
+      botSpdSel.options[1].text = t("botSpeed5000");
+      botSpdSel.options[2].text = t("botSpeed3500");
+      botSpdSel.options[3].text = t("botSpeed2200");
+      botSpdSel.options[4].text = t("botSpeed1200");
+
+      document.getElementById("addOneBotBtn").textContent = t("addOneBot");
+      document.getElementById("serverAddrLabel").textContent = t("serverAddrLabel");
+      document.getElementById("roomCodeLabel").textContent = t("roomCodeLabel");
+      document.getElementById("roomCodeInput").placeholder = t("roomCodePlaceholder");
+      document.getElementById("createRoomBtn").textContent = t("createRoom");
+      document.getElementById("joinRoomBtn").textContent = t("joinRoom");
+      document.getElementById("toggleMicBtn").textContent = micEnabled ? t("micOn") : t("micOff");
+      document.getElementById("leaveOnlineBtn").textContent = t("leaveOnlineBtn");
+      document.getElementById("hostAdminTitle").textContent = t("hostAdminTitle");
+      document.getElementById("onlineChatTitle").textContent = t("onlineChatTitle");
+      document.getElementById("onlineChatInput").placeholder = t("onlineChatPlaceholder");
+      document.getElementById("sendOnlineChatBtn").textContent = t("sendOnlineChatBtn");
+
+      if (!peer) {
+        document.getElementById("onlineStatusBox").textContent = t("onlineWaitingHint");
+      }
+
+      document.getElementById("startGameBtn").textContent = t("startGameBtn");
+      document.getElementById("pauseGameBtn").textContent = isPaused ? t("resumeGameBtn") : t("pauseGameBtn");
+      document.getElementById("earlyFinishBtn").textContent = t("earlyFinishBtn");
+      document.getElementById("auctionTitle").textContent = t("auctionTitle");
+      document.getElementById("auctionStartPriceLabel").textContent = t("auctionStartPriceLabel");
+      document.getElementById("openAuctionBtn").textContent = t("openAuctionBtn");
+      document.getElementById("auctionBidPriceLabel").textContent = t("auctionBidPriceLabel");
+      document.getElementById("placeBidBtn").textContent = t("placeBidBtn");
+      document.getElementById("passAuctionBtn").textContent = t("passAuctionBtn");
+
+      document.getElementById("rollDiceBtn").textContent = t("rollDice");
+      document.getElementById("buyPropBtn").textContent = t("buyProp");
+      document.getElementById("buildHouseBtn").textContent = t("buildHouse");
+      document.getElementById("mortgageBtn").textContent = t("mortgage");
+      document.getElementById("payJailFineBtn").textContent = t("payJailFine");
+      document.getElementById("endTurnBtn").textContent = t("endTurn");
+      document.getElementById("readStateBtn").textContent = t("readState");
+      document.getElementById("rulesHelpBtn").textContent = t("rulesHelp");
+
+      document.getElementById("playersSectionTitle").textContent = t("playersSectionTitle");
+      document.getElementById("playersHintText").textContent = t("playersHint");
+      const activeThemeName = getThemeDisplayLabel(resolveEffectiveBoardTheme());
+      document.getElementById("boardSectionTitle").textContent = `${t("boardSectionTitle")} — ${activeThemeName}`;
+      document.getElementById("logSectionTitle").textContent = t("logSectionTitle");
+      document.getElementById("geminiSectionTitle").textContent = t("geminiSectionTitle");
+      document.getElementById("geminiKeyLabel").textContent = t("geminiKeyLabel");
+      document.getElementById("questionLabel").textContent = t("questionLabel");
+      document.getElementById("questionTextarea").placeholder = t("questionPlaceholder");
+      document.getElementById("submitQuestionBtn").textContent = t("submitQuestion");
+      document.getElementById("clearQuestionsBtn").textContent = t("clearQuestions");
+      document.getElementById("confirmLeaveMatchBtn").textContent = t("confirmLeaveBtn");
+      document.getElementById("cancelLeaveMatchBtn").textContent = t("cancelLeaveBtn");
+
+      updateVariantHint();
+    }
+
+    function updateVariantHint() {
+      const box = document.getElementById("variantHintBox");
+      if (!box) return;
+      box.textContent = state.gameVariant === "single_loser" ? t("variantHintLoser") : t("variantHintWinner");
+    }
+
+    // =========================================================================
+    // 2. SINTEZATOR, TEZLIK VA TINGLAB KO'RISH (TTS)
+    // =========================================================================
+    let voiceEnabled = true;
+    let sfxEnabled = true;
+    let audioCtx = null;
+    let previewTimer = null;
+
+    const STORAGE_KEY_TTS_ENGINE = "monopoly_tts_engine_v9";
+    const STORAGE_KEY_TTS_RATE = "monopoly_tts_rate_v9";
+
+    let ttsRate = parseFloat(localStorage.getItem(STORAGE_KEY_TTS_RATE) || "1.0");
+    if (isNaN(ttsRate) || ttsRate < 0.5 || ttsRate > 2.5) ttsRate = 1.0;
+
+    let selectedEngineOrVoice = localStorage.getItem(STORAGE_KEY_TTS_ENGINE) || "";
+
+    function hasAndroidTts() {
+      return Boolean(window.AndroidTTS && typeof window.AndroidTTS.speak === "function");
+    }
+
+    function syncLangToAndroidTts() {
+      if (hasAndroidTts() && typeof window.AndroidTTS.setLanguage === "function") {
+        try { window.AndroidTTS.setLanguage(uiLang); } catch (_) {}
+      }
+    }
+
+    function populateTtsEngines() {
+      const sel = document.getElementById("ttsEngineSelect");
+      if (!sel) return;
+
+      if (hasAndroidTts() && typeof window.AndroidTTS.getEnginesJson === "function") {
+        try {
+          const engines = JSON.parse(window.AndroidTTS.getEnginesJson() || "[]");
+          const currentEng =
+            selectedEngineOrVoice ||
+            (typeof window.AndroidTTS.getCurrentEngine === "function" ? window.AndroidTTS.getCurrentEngine() : "");
+
+          let html = `<option value="">${escapeHtml(t("defaultEngine"))}</option>`;
+          engines.forEach((eng) => {
+            const defaultTag = eng.isDefault ? (uiLang === "ru" ? " — По умолчанию" : " — Standart") : "";
+            const label = `${eng.label} (${eng.name})${defaultTag}`;
+            html += `<option value="${escapeHtml(eng.name)}">${escapeHtml(label)}</option>`;
+          });
+          sel.innerHTML = html;
+
+          if (currentEng && engines.some((e) => e.name === currentEng)) {
+            sel.value = currentEng;
+            if (selectedEngineOrVoice && typeof window.AndroidTTS.setEngine === "function") {
+              window.AndroidTTS.setEngine(selectedEngineOrVoice);
+            }
+          }
+          syncLangToAndroidTts();
+          if (typeof window.AndroidTTS.setRate === "function") {
+            window.AndroidTTS.setRate(ttsRate);
+          }
+          return;
+        } catch (_) {}
+      }
+
+      if ("speechSynthesis" in window) {
+        const voices = window.speechSynthesis.getVoices() || [];
+        let html = `<option value="">${escapeHtml(t("defaultEngine"))}</option>`;
+        voices.forEach((v) => {
+          html += `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`;
+        });
+        sel.innerHTML = html;
+        if (selectedEngineOrVoice && voices.some((v) => v.voiceURI === selectedEngineOrVoice)) {
+          sel.value = selectedEngineOrVoice;
+        }
+      }
+    }
+
+    window.onAndroidTtsReady = function () {
+      populateTtsEngines();
+      syncLangToAndroidTts();
+      if (hasAndroidTts() && typeof window.AndroidTTS.setRate === "function") {
+        window.AndroidTTS.setRate(ttsRate);
+      }
+    };
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = populateTtsEngines;
+    }
+
+    function updateTtsRate(newRate, previewAfter = false) {
+      ttsRate = Math.max(0.5, Math.min(2.5, Math.round(newRate * 10) / 10));
+      localStorage.setItem(STORAGE_KEY_TTS_RATE, String(ttsRate));
+
+      const rangeEl = document.getElementById("ttsRateRange");
+      const labelEl = document.getElementById("ttsRateLabel");
+      if (rangeEl) rangeEl.value = String(ttsRate);
+      if (labelEl) labelEl.textContent = `${ttsRate.toFixed(1)}x`;
+
+      if (hasAndroidTts() && typeof window.AndroidTTS.setRate === "function") {
+        window.AndroidTTS.setRate(ttsRate);
+      }
+
+      if (previewAfter) {
+        schedulePreviewTts(200);
+      }
+    }
+
+    function schedulePreviewTts(delayMs = 450) {
+      if (previewTimer) clearTimeout(previewTimer);
+      previewTimer = setTimeout(() => {
+        previewTtsVoice();
+      }, delayMs);
+    }
+
+    function previewTtsVoice() {
+      const sel = document.getElementById("ttsEngineSelect");
+      const chosenName =
+        sel && sel.selectedIndex >= 0
+          ? sel.options[sel.selectedIndex].text.split("(")[0].trim()
+          : uiLang === "ru"
+          ? "Синтезатор"
+          : "Sintezator";
+      const sampleText =
+        uiLang === "ru"
+          ? `${chosenName} готов. Скорость речи ${ttsRate.toFixed(1)}. Бросок кубиков: 4 и 3, всего 7 шагов.`
+          : `${chosenName} tayyor. Tezlik ${ttsRate.toFixed(1)} baravar. Zar tashlandi: 4 va 3, jami 7 katak yurildi.`;
+      speak(sampleText, true);
+    }
+
+    function speak(text, forceEvenIfMuted = false) {
+      if ((!voiceEnabled && !forceEvenIfMuted) || !text) return;
+
+      if (hasAndroidTts()) {
+        try {
+          syncLangToAndroidTts();
+          if (typeof window.AndroidTTS.setRate === "function") {
+            window.AndroidTTS.setRate(ttsRate);
+          }
+          window.AndroidTTS.speak(text);
+          return;
+        } catch (_) {}
+      }
+
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = uiLang === "ru" ? "ru-RU" : "uz-UZ";
+        utter.rate = ttsRate;
+        if (selectedEngineOrVoice) {
+          const found = window.speechSynthesis.getVoices().find((v) => v.voiceURI === selectedEngineOrVoice);
+          if (found) utter.voice = found;
+        }
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 3. AUDIO EFFEKTLAR
+    // =========================================================================
+    function getAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.14, type = "sine", delay = 0, gainVal = 0.14) {
+      if (!sfxEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const SFX = {
+      roll() {
+        playTone(260, 0.08, "triangle", 0);
+        playTone(340, 0.08, "triangle", 0.07);
+        playTone(420, 0.10, "triangle", 0.14);
+      },
+      buy() {
+        playTone(523.25, 0.11, "sine", 0);
+        playTone(659.25, 0.11, "sine", 0.09);
+        playTone(783.99, 0.18, "sine", 0.18);
+      },
+      pay() {
+        playTone(310, 0.14, "sawtooth", 0, 0.09);
+        playTone(220, 0.18, "sawtooth", 0.12, 0.09);
+      },
+      jail() {
+        playTone(190, 0.22, "square", 0, 0.08);
+        playTone(150, 0.28, "square", 0.2, 0.08);
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          playTone(f, 0.18, "triangle", idx * 0.12, 0.15);
+        });
+      },
+      join() {
+        playTone(440, 0.10, "sine", 0);
+        playTone(660, 0.15, "sine", 0.09);
+      }
+    };
+
+    // =========================================================================
+    // 4. MAYDON VA O'YIN HOLATI
+    // =========================================================================
+    const PLAYER_COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7", "#ec4899"];
+    const BOT_NAMES_UZ = ["Bot Amir", "Bot Malika", "Bot Jasur", "Bot Madina", "Bot Sardor"];
+    const BOT_NAMES_RU = ["Бот Амир", "Бот Малика", "Бот Жасур", "Бот Мадина", "Бот Сардор"];
+
+    function getBotName(index) {
+      const list = uiLang === "ru" ? BOT_NAMES_RU : BOT_NAMES_UZ;
+      return list[index % list.length];
+    }
+
+    const BASE_BOARD = [
+      { id: 0, name: "START", type: "start", color: "#22c55e" },
+      { id: 1, name: "Toshkent Markazi", type: "property", group: "brown", color: "#92400e", price: 120, rent: 20, houseCost: 80, houses: 0, owner: null, mortgaged: false },
+      { id: 2, name: "Jamiyat Xazinasi", type: "chest", color: "#38bdf8" },
+      { id: 3, name: "Samarqand Registon", type: "property", group: "brown", color: "#92400e", price: 140, rent: 25, houseCost: 80, houses: 0, owner: null, mortgaged: false },
+      { id: 4, name: "Daromad Soligʻi", type: "tax", color: "#f97316", amount: 100 },
+      { id: 5, name: "Afrosiyob Temiryoʻli", type: "railroad", color: "#64748b", price: 200, rent: 50, owner: null, mortgaged: false },
+      { id: 6, name: "Buxoro Ark", type: "property", group: "lightblue", color: "#0ea5e9", price: 180, rent: 35, houseCost: 100, houses: 0, owner: null, mortgaged: false },
+      { id: 7, name: "Imkoniyat Kartasi", type: "chance", color: "#eab308" },
+      { id: 8, name: "Xiva Ichan Qalʼa", type: "property", group: "lightblue", color: "#0ea5e9", price: 200, rent: 40, houseCost: 100, houses: 0, owner: null, mortgaged: false },
+      { id: 9, name: "Qamoq", type: "jail", color: "#94a3b8" },
+      { id: 10, name: "Fargʻona Bogʻi", type: "property", group: "pink", color: "#ec4899", price: 240, rent: 50, houseCost: 120, houses: 0, owner: null, mortgaged: false },
+      { id: 11, name: "Elektr Tarmogʻi", type: "utility", color: "#a855f7", price: 150, rent: 30, owner: null, mortgaged: false },
+      { id: 12, name: "Andijon Bobur Bogʻi", type: "property", group: "pink", color: "#ec4899", price: 260, rent: 55, houseCost: 120, houses: 0, owner: null, mortgaged: false },
+      { id: 13, name: "Toshkent Ekspressi", type: "railroad", color: "#64748b", price: 200, rent: 50, owner: null, mortgaged: false },
+      { id: 14, name: "Nukus Savitskiy", type: "property", group: "red", color: "#ef4444", price: 300, rent: 70, houseCost: 150, houses: 0, owner: null, mortgaged: false },
+      { id: 15, name: "Jamiyat Xazinasi", type: "chest", color: "#38bdf8" },
+      { id: 16, name: "Termiz Fayoztepa", type: "property", group: "red", color: "#ef4444", price: 320, rent: 80, houseCost: 150, houses: 0, owner: null, mortgaged: false },
+      { id: 17, name: "Bepul Toʻxtash Joyi", type: "parking", color: "#10b981" },
+      { id: 18, name: "Navoiy Konchilik", type: "property", group: "green", color: "#22c55e", price: 360, rent: 95, houseCost: 180, houses: 0, owner: null, mortgaged: false },
+      { id: 19, name: "Imkoniyat Kartasi", type: "chance", color: "#eab308" },
+      { id: 20, name: "Jizzax Zomin", type: "property", group: "green", color: "#22c55e", price: 380, rent: 100, houseCost: 180, houses: 0, owner: null, mortgaged: false },
+      { id: 21, name: "Hashamat Soligʻi", type: "tax", color: "#f97316", amount: 150 },
+      { id: 22, name: "Qamoqqa Yuborish", type: "go_to_jail", color: "#dc2626" },
+      { id: 23, name: "Samarqand Siyob", type: "property", group: "darkblue", color: "#2563eb", price: 420, rent: 120, houseCost: 200, houses: 0, owner: null, mortgaged: false }
+    ];
+
+    const EXTRA_CITY_POOL_UZ = [
+      "Qoʻqon Xudoyorxon", "Margʻilon Atlas", "Urganch markazi", "Guliston shahri",
+      "Namangan Chorsu", "Shahrisabz Oqsaroy", "Zarafshon markazi", "Angren vodiysi"
+    ];
+    const EXTRA_CITY_POOL_RU = [
+      "Дворец Худояр-хана Коканд", "Атлас Маргилана", "Центр Ургенча", "Город Гулистан",
+      "Чорсу Намангана", "Оксарой Шахрисабза", "Центр Зарафшана", "Долина Ангрена"
+    ];
+
+    let isPaused = false;
+    let endedEarly = false;
+    let backExitArmed = false;
+    let backExitTimer = null;
+
+    let state = {
+      mode: "offline",
+      gameVariant: "single_winner",
+      boardThemePreference: "auto",
+      players: [],
+      board: JSON.parse(JSON.stringify(BASE_BOARD)),
+      currentTurn: 0,
+      phase: "NOT_STARTED", // "NOT_STARTED" | "ROLL" | "ACTION" | "AUCTION" | "END_TURN" | "GAME_OVER"
+      doublesCount: 0,
+      lastDice: [1, 1],
+      logs: [],
+      inspectedPlayerId: null,
+      firstLoserId: null,
+      auction: null,
+      blockedPeers: [], // [{ peerId, name }]
+      chatMessages: [] // [{ sender, text, time }]
+    };
+
+    let botTimer = null;
+    let botStepDelayMs = 3500;
+
+    function getBotDelay() {
+      const sel = document.getElementById("botSpeedSelect");
+      const val = Number(sel?.value);
+      return val > 0 ? val : botStepDelayMs;
+    }
+
+    function addLogOnly(msg) {
+      const time = new Date().toLocaleTimeString(uiLang === "ru" ? "ru-RU" : "uz-UZ", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+      state.logs.unshift(`[${time}] ${msg}`);
+      if (state.logs.length > 100) state.logs.pop();
+      renderLogs();
+    }
+
+    function clearBotTimer() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+    }
+
+    function prepareLobbyWithoutStarting(botCount = 2) {
+      clearBotTimer();
+      isPaused = false;
+      endedEarly = false;
+      disarmBackExitWarning();
+      state.gameVariant = document.getElementById("gameVariantSelect").value || "single_winner";
+      state.inspectedPlayerId = null;
+      state.firstLoserId = null;
+      state.auction = null;
+      document.getElementById("playerDetailPanel").style.display = "none";
+
+      const bots = Math.max(1, Math.min(5, Number(botCount) || 2));
+      const defaultHuman = uiLang === "ru" ? "Игрок 1" : "Ochilboy";
+      const rawName = document.getElementById("playerNameInput").value.trim();
+      const humanName = rawName || defaultHuman;
+
+      state.board = JSON.parse(JSON.stringify(BASE_BOARD));
+      state.players = [
+        {
+          id: 0,
+          name: humanName,
+          isBot: false,
+          peerId: "local",
+          color: PLAYER_COLORS[0],
+          money: 1500,
+          position: 0,
+          inJail: false,
+          jailTurns: 0,
+          bankrupt: false
+        }
+      ];
+
+      for (let i = 0; i < bots; i++) {
+        state.players.push({
+          id: i + 1,
+          name: getBotName(i),
+          isBot: true,
+          peerId: `bot_${i + 1}`,
+          color: PLAYER_COLORS[(i + 1) % PLAYER_COLORS.length],
+          money: 1500,
+          position: 0,
+          inJail: false,
+          jailTurns: 0,
+          bankrupt: false
+        });
+      }
+
+      state.currentTurn = 0;
+      state.phase = "NOT_STARTED";
+      state.doublesCount = 0;
+      state.lastDice = [1, 1];
+      updateVariantHint();
+      renderAll();
+    }
+
+    function startGameByButton() {
+      if (state.mode === "online_join") {
+        sendToHost({ type: "START_MATCH", senderPeerId: myPeerId });
+        return;
+      }
+
+      if (state.mode === "offline") {
+        clearBotTimer();
+        isPaused = false;
+        endedEarly = false;
+        disarmBackExitWarning();
+        state.gameVariant = document.getElementById("gameVariantSelect").value || "single_winner";
+        state.firstLoserId = null;
+
+        if (!state.players.length || state.phase === "GAME_OVER") {
+          const bots = Number(document.getElementById("botCountSelect").value) || 2;
+          prepareLobbyWithoutStarting(bots);
+        }
+
+        state.auction = null;
+        const aliveList = activePlayers();
+        const chosenStarter = aliveList[Math.floor(Math.random() * aliveList.length)] || state.players[0];
+        state.currentTurn = chosenStarter ? chosenStarter.id : 0;
+        state.phase = "ROLL";
+        state.doublesCount = 0;
+        updateVariantHint();
+        renderAll();
+
+        const starterName = chosenStarter?.name || "";
+        const startMsg =
+          uiLang === "ru"
+            ? `Игра началась. По воле судьбы первым бросает кубики ${starterName}.`
+            : `Oʻyin boshlandi. Taqdir irodasi bilan birinchi zar tashlash navbati ${starterName}ga tushdi.`;
+        addLogOnly(startMsg);
+        speak(startMsg);
+        scheduleBotIfNeeded();
+        return;
+      }
+
+      if (state.mode === "online_host") {
+        if (state.players.length < 2) {
+          const msg =
+            uiLang === "ru"
+              ? "Для старта нужно минимум 2 игрока."
+              : "Boshlash uchun kamida 2 nafar oʻyinchi kerak.";
+          addLogOnly(msg);
+          speak(msg);
+          return;
+        }
+        isPaused = false;
+        endedEarly = false;
+        disarmBackExitWarning();
+        state.gameVariant = document.getElementById("gameVariantSelect").value || "single_winner";
+        state.auction = null;
+
+        // Yangi o'yin boshlanganda hammani tiklaymiz
+        state.board = JSON.parse(JSON.stringify(BASE_BOARD));
+        state.players.forEach((p) => {
+          p.money = 1500;
+          p.position = 0;
+          p.inJail = false;
+          p.jailTurns = 0;
+          p.bankrupt = false;
+        });
+
+        const aliveOnline = activePlayers();
+        const chosenOnlineStarter = aliveOnline[Math.floor(Math.random() * aliveOnline.length)] || state.players[0];
+        state.currentTurn = chosenOnlineStarter ? chosenOnlineStarter.id : 0;
+        state.phase = "ROLL";
+        state.doublesCount = 0;
+        state.firstLoserId = null;
+        renderAll();
+
+        const oStarter = chosenOnlineStarter?.name || "";
+        const msg =
+          uiLang === "ru"
+            ? `Онлайн-игра началась. По воле судьбы первым бросает кубики ${oStarter}.`
+            : `Onlayn oʻyin boshlandi. Taqdir irodasi bilan birinchi zar tashlash navbati ${oStarter}ga tushdi.`;
+        addLogOnly(msg);
+        speak(msg);
+        syncOnlineState();
+      }
+    }
+
+    function togglePauseGame() {
+      if (state.phase === "NOT_STARTED" || state.phase === "GAME_OVER") return;
+
+      if (state.mode === "online_join") {
+        sendToHost({ type: "TOGGLE_PAUSE", senderPeerId: myPeerId });
+        return;
+      }
+
+      isPaused = !isPaused;
+      if (isPaused) {
+        clearBotTimer();
+        if (hasAndroidTts() && typeof window.AndroidTTS.stop === "function") {
+          try { window.AndroidTTS.stop(); } catch (_) {}
+        }
+        const msg = uiLang === "ru" ? "Игра поставлена на паузу." : "Oʻyin pauzaga qoʻyildi.";
+        addLogOnly(msg);
+        speak(msg, true);
+      } else {
+        const msg = uiLang === "ru" ? "Игра продолжена." : "Oʻyin davom ettirilmoqda.";
+        addLogOnly(msg);
+        speak(msg, true);
+        scheduleBotIfNeeded();
+        scheduleAuctionBotIfNeeded();
+      }
+      renderAll();
+      syncOnlineState();
+    }
+
+    function finishGameEarly() {
+      if (!isPaused || state.phase === "NOT_STARTED" || state.phase === "GAME_OVER") return;
+
+      if (state.mode === "online_join") {
+        sendToHost({ type: "FINISH_EARLY", senderPeerId: myPeerId });
+        return;
+      }
+
+      clearBotTimer();
+      isPaused = false;
+      endedEarly = true;
+      state.auction = null;
+      state.phase = "GAME_OVER";
+      SFX.win();
+
+      const leader = getLeaderPlayer();
+      const leaderName = leader ? leader.name : "";
+      const msg =
+        uiLang === "ru"
+          ? `Игра завершена досрочно. Лидер: ${leaderName}.`
+          : `Oʻyin muddatidan oldin tugatildi. Yetakchi: ${leaderName}.`;
+      addLogOnly(msg);
+      speak(msg, true);
+      renderAll();
+      syncOnlineState();
+    }
+
+    function addBotMidGame() {
+      if (state.mode !== "offline") {
+        speak(uiLang === "ru" ? "Добавить ботов можно только в офлайн-режиме." : "Botlarni faqat offlayn rejimda qoʻshish mumkin.");
+        return;
+      }
+      if (state.players.length >= 6) {
+        speak(uiLang === "ru" ? "Максимум 6 игроков." : "Maksimal 6 nafar oʻyinchi boʻlishi mumkin.");
+        return;
+      }
+      const nextIdx = state.players.length;
+      const botName = getBotName(nextIdx - 1);
+      state.players.push({
+        id: nextIdx,
+        name: botName,
+        isBot: true,
+        peerId: `bot_${nextIdx}`,
+        color: PLAYER_COLORS[nextIdx % PLAYER_COLORS.length],
+        money: 1500,
+        position: 0,
+        inJail: false,
+        jailTurns: 0,
+        bankrupt: false
+      });
+      SFX.join();
+      renderAll();
+      const msg =
+        uiLang === "ru"
+          ? `Добавлен ${botName}. Всего игроков: ${state.players.length}.`
+          : `${botName} qoʻshildi. Jami ${state.players.length} nafar oʻyinchi.`;
+      addLogOnly(msg);
+      speak(msg);
+    }
+
+    function currentPlayer() {
+      return state.players[state.currentTurn];
+    }
+
+    function activePlayers() {
+      return state.players.filter((p) => !p.bankrupt);
+    }
+
+    function getLeaderPlayer() {
+      const alive = activePlayers();
+      if (!alive.length) return state.players[0] || null;
+      return alive.reduce((best, p) => (p.money > best.money ? p : best), alive[0]);
+    }
+
+    function isMyTurn() {
+      if (isPaused || state.phase === "NOT_STARTED" || state.phase === "GAME_OVER" || state.phase === "AUCTION") return false;
+      const p = currentPlayer();
+      if (!p || p.bankrupt) return false;
+      if (state.mode === "offline") return !p.isBot;
+      if (state.mode === "online_host") return p.peerId === myPeerId;
+      if (state.mode === "online_join") return p.peerId === myPeerId;
+      return false;
+    }
+
+    function isOrganizerSpectating() {
+      if (state.phase === "NOT_STARTED" || state.phase === "GAME_OVER") return false;
+      const me =
+        state.mode === "offline"
+          ? state.players[0]
+          : state.players.find((p) => p.peerId === myPeerId);
+      return Boolean(me && me.bankrupt && state.gameVariant === "single_winner");
+    }
+
+    function checkGameEndCondition(justBankruptedPlayer = null) {
+      if (state.players.length < 2) return false;
+
+      if (state.gameVariant === "single_loser") {
+        if (justBankruptedPlayer) {
+          state.firstLoserId = justBankruptedPlayer.id;
+          state.phase = "GAME_OVER";
+          state.auction = null;
+          isPaused = false;
+          clearBotTimer();
+          SFX.win();
+          const leader = getLeaderPlayer();
+          const endText =
+            uiLang === "ru"
+              ? `Игра окончена. Проигравший: ${justBankruptedPlayer.name}. Больше всех денег у игрока ${leader ? leader.name : ""}.`
+              : `Oʻyin tugadi. Yutqazuvchi: ${justBankruptedPlayer.name}. Eng koʻp pul ${leader ? leader.name : ""}da.`;
+          addLogOnly(endText);
+          speak(endText);
+          syncOnlineState();
+          updateControls();
+          return true;
+        }
+        return false;
+      }
+
+      // "Bitta g'olib" turida tashkilotchi yoki istalgan o'yinchi bankrot bo'lsa ham
+      // oxirgi 1 nafar tirik o'yinchi qolmaguncha o'yin DAVOM ETADI!
+      const alive = activePlayers();
+      if (alive.length <= 1) {
+        const winner = alive[0] || getLeaderPlayer();
+        state.phase = "GAME_OVER";
+        state.auction = null;
+        isPaused = false;
+        clearBotTimer();
+        SFX.win();
+        const winText =
+          uiLang === "ru"
+            ? `Игра окончена. Победитель: ${winner ? winner.name : ""}.`
+            : `Oʻyin tugadi. Gʻolib: ${winner ? winner.name : ""}.`;
+        addLogOnly(winText);
+        speak(winText);
+        syncOnlineState();
+        updateControls();
+        return true;
+      }
+      return false;
+    }
+
+    function handleBankruptcy(player, creditor = null, reasonOverride = null) {
+      if (!player || player.bankrupt) return;
+      player.bankrupt = true;
+      player.money = 0;
+      let auctionedCount = 0;
+
+      state.board.forEach((tile) => {
+        if (tile.owner === player.id) {
+          if (state.gameVariant === "single_winner") {
+            tile.owner = null;
+            tile.onAuction = true;
+            tile.houses = 0;
+            tile.mortgaged = false;
+            auctionedCount++;
+          } else {
+            tile.owner = creditor ? creditor.id : null;
+            tile.onAuction = false;
+            tile.houses = 0;
+            tile.mortgaged = false;
+          }
+        }
+      });
+
+      // Agar bankrot bo'lgan o'yinchi joriy auksionda qatnashayotgan bo'lsa, uni auksiondan chiqaramiz
+      if (state.auction && Array.isArray(state.auction.activeBidders)) {
+        state.auction.activeBidders = state.auction.activeBidders.filter((pid) => pid !== player.id);
+      }
+
+      SFX.jail();
+      const baseNote =
+        reasonOverride ||
+        (uiLang === "ru" ? `${player.name} обанкротился.` : `${player.name} bankrot boʻldi.`);
+
+      const extraNote =
+        state.gameVariant === "single_winner"
+          ? uiLang === "ru"
+            ? ` Имущество на аукционе: ${auctionedCount}. Игра продолжается, выбывший игрок переходит в режим наблюдения.`
+            : ` Auksionga chiqqan mulklar: ${auctionedCount} ta. Oʻyin davom etadi, chiqqan oʻyinchi kuzatuv rejimiga oʻtdi.`
+          : "";
+
+      const fullMsg = baseNote + extraNote;
+      addLogOnly(fullMsg);
+      speak(fullMsg);
+
+      const gameEnded = checkGameEndCondition(player);
+
+      // Agar o'yin tugamagan bo'lsa va navbat aynan hozir bankrot bo'lgan o'yinchida bo'lsa, navbatni keyingi tirik o'yinchiga o'tkazamiz!
+      if (!gameEnded && currentPlayer()?.id === player.id) {
+        if (state.auction) {
+          advanceOrFinishAuction();
+        } else {
+          advanceTurnToNextAlive();
+        }
+      } else {
+        renderAll();
+        syncOnlineState();
+      }
+    }
+
+    function advanceTurnToNextAlive() {
+      const total = state.players.length;
+      if (!total) return;
+      let next = (state.currentTurn + 1) % total;
+      let guard = 0;
+      while (state.players[next].bankrupt && guard < total) {
+        next = (next + 1) % total;
+        guard++;
+      }
+      state.currentTurn = next;
+      state.phase = "ROLL";
+      state.doublesCount = 0;
+      const p = currentPlayer();
+      if (p && !p.bankrupt) {
+        addLogOnly(uiLang === "ru" ? `Ход: ${p.name}` : `Navbat: ${p.name}`);
+        if (!p.isBot && p.peerId === myPeerId) {
+          speak(uiLang === "ru" ? `Ваш ход, ${p.name}.` : `Sizning navbatingiz, ${p.name}.`);
+        }
+      }
+      renderAll();
+      syncOnlineState();
+      scheduleBotIfNeeded();
+    }
+
+    function calculateRent(tile, diceSum) {
+      if (tile.mortgaged || tile.owner === null) return 0;
+      const ownerId = tile.owner;
+
+      if (tile.type === "railroad") {
+        const rrCount = state.board.filter((t) => t.type === "railroad" && t.owner === ownerId && !t.mortgaged).length;
+        return 50 * Math.pow(2, Math.max(0, rrCount - 1));
+      }
+
+      if (tile.type === "utility") {
+        const utilCount = state.board.filter((t) => t.type === "utility" && t.owner === ownerId && !t.mortgaged).length;
+        return (utilCount >= 2 ? 10 : 4) * diceSum;
+      }
+
+      const groupTiles = state.board.filter((t) => t.type === "property" && t.group === tile.group);
+      const ownsFullGroup = groupTiles.every((t) => t.owner === ownerId && !t.mortgaged);
+      let rent = tile.rent + (tile.houses || 0) * Math.round(tile.rent * 0.85);
+      if (ownsFullGroup && (tile.houses || 0) === 0) {
+        rent *= 2;
+      }
+      return rent;
+    }
+
+    function applyMoneyTransfer(player, amount, creditor = null) {
+      if (amount <= 0) return true;
+      if (player.money >= amount) {
+        player.money -= amount;
+        if (creditor && !creditor.bankrupt) creditor.money += amount;
+        SFX.pay();
+        return true;
+      } else {
+        const paid = player.money;
+        if (creditor && !creditor.bankrupt) creditor.money += paid;
+        handleBankruptcy(player, creditor);
+        return false;
+      }
+    }
+
+    function applyCardOutcome(deckType, player) {
+      const isRu = uiLang === "ru";
+      const chanceCards = [
+        () => {
+          player.money += 150;
+          return isRu ? "Карта Шанса: премия 150 долларов." : "Imkoniyat kartasi: 150 dollar mukofot oldi.";
+        },
+        () => {
+          applyMoneyTransfer(player, 100, null);
+          return isRu ? "Карта Шанса: штраф 100 долларов." : "Imkoniyat kartasi: 100 dollar jarima toʻladi.";
+        },
+        () => {
+          player.position = 0;
+          player.money += 200;
+          return isRu ? "Карта Шанса: переход на СТАРТ и 200 долларов." : "Imkoniyat kartasi: START katagiga oʻtib 200 dollar oldi.";
+        },
+        () => {
+          player.position = 9;
+          player.inJail = true;
+          player.jailTurns = 0;
+          state.phase = "END_TURN";
+          SFX.jail();
+          return isRu ? "Карта Шанса: отправлен в тюрьму." : "Imkoniyat kartasi: Qamoqqa yuborildi.";
+        }
+      ];
+
+      const chestCards = [
+        () => {
+          player.money += 200;
+          return isRu ? "Общественная казна: получено 200 долларов." : "Jamiyat xazinasi: 200 dollar mukofot oldi.";
+        },
+        () => {
+          applyMoneyTransfer(player, 75, null);
+          return isRu ? "Общественная казна: взнос 75 долларов." : "Jamiyat xazinasi: 75 dollar xizmat toʻlovi toʻladi.";
+        },
+        () => {
+          const others = activePlayers().filter((p) => p.id !== player.id);
+          let collected = 0;
+          others.forEach((o) => {
+            if (o.money >= 25) {
+              o.money -= 25;
+              player.money += 25;
+              collected += 25;
+            }
+          });
+          return isRu
+            ? `Общественная казна: собрано ${collected} долларов с других игроков.`
+            : `Jamiyat xazinasi: boshqalardan ${collected} dollar yigʻdi.`;
+        }
+      ];
+
+      const pool = deckType === "chance" ? chanceCards : chestCards;
+      return pool[Math.floor(Math.random() * pool.length)]();
+    }
+
+    // =========================================================================
+    // 5. YURISH VA HARAKATLAR
+    // =========================================================================
+    function dispatchAction(actionType) {
+      if (isPaused || state.phase === "NOT_STARTED" || state.phase === "GAME_OVER") return;
+      if (state.mode === "online_join") {
+        sendToHost({ type: "ACTION", action: actionType, senderPeerId: myPeerId });
+        return;
+      }
+      executeGameAction(actionType, myPeerId);
+    }
+
+    function executeGameAction(actionType, actorPeerId) {
+      if (isPaused || state.phase === "NOT_STARTED" || state.phase === "GAME_OVER") return;
+      const p = currentPlayer();
+      if (!p || p.bankrupt) return;
+
+      if (state.mode === "online_host" && p.peerId !== actorPeerId) return;
+      if (state.mode === "offline" && p.isBot && actorPeerId !== p.peerId) return;
+
+      if (actionType === "ROLL") performRollDice();
+      else if (actionType === "BUY") performBuyProperty();
+      else if (actionType === "BUILD") performBuildHouse();
+      else if (actionType === "MORTGAGE") performToggleMortgage();
+      else if (actionType === "JAIL_FINE") performPayJailFine();
+      else if (actionType === "END_TURN") performEndTurn();
+
+      syncOnlineState();
+    }
+
+    function performRollDice() {
+      if (state.phase !== "ROLL" || isPaused) return;
+      const player = currentPlayer();
+      if (!player || player.bankrupt) return;
+
+      const isRu = uiLang === "ru";
+      SFX.roll();
+      const d1 = Math.floor(Math.random() * 6) + 1;
+      const d2 = Math.floor(Math.random() * 6) + 1;
+      const sum = d1 + d2;
+      const isDouble = d1 === d2;
+      state.lastDice = [d1, d2];
+      document.getElementById("diceResult").textContent =
+        `${t("dicePrefix")}: ${d1} + ${d2} = ${sum}${isDouble ? ` (${t("doubleTag")})` : ""}`;
+
+      if (player.inJail) {
+        if (isDouble) {
+          player.inJail = false;
+          player.jailTurns = 0;
+          state.doublesCount = 0;
+          const moveSummary = executeMoveAndResolve(player, sum, false);
+          const speech = isRu
+            ? `${player.name} выбросил дубль (${d1} и ${d2}) и вышел из тюрьмы. ${moveSummary}`
+            : `${player.name} qoʻsh zar (${d1} va ${d2}) tashlab qamoqdan chiqdi. ${moveSummary}`;
+          addLogOnly(speech);
+          speak(speech);
+        } else {
+          player.jailTurns += 1;
+          if (player.jailTurns >= 3) {
+            player.inJail = false;
+            player.jailTurns = 0;
+            const ok = applyMoneyTransfer(player, 50, null);
+            if (ok && !player.bankrupt) {
+              const moveSummary = executeMoveAndResolve(player, sum, false);
+              const speech = isRu
+                ? `${player.name} заплатил штраф 50 долларов и вышел из тюрьмы. ${moveSummary}`
+                : `${player.name} 50 dollar jarima bilan qamoqdan chiqdi. ${moveSummary}`;
+              addLogOnly(speech);
+              speak(speech);
+            }
+          } else {
+            state.phase = "END_TURN";
+            const speech = isRu
+              ? `${player.name} выбросил ${d1} и ${d2}, остаётся в тюрьме (${player.jailTurns}/3).`
+              : `${player.name} ${d1} va ${d2} tashladi, qamoqda qoldi (${player.jailTurns}/3).`;
+            addLogOnly(speech);
+            speak(speech);
+          }
+        }
+        renderAll();
+        return;
+      }
+
+      if (isDouble) {
+        state.doublesCount += 1;
+        if (state.doublesCount >= 3) {
+          state.doublesCount = 0;
+          player.position = 9;
+          player.inJail = true;
+          player.jailTurns = 0;
+          state.phase = "END_TURN";
+          SFX.jail();
+          const speech = isRu
+            ? `${player.name} выбросил три дубля подряд и отправлен в тюрьму.`
+            : `${player.name} ketma-ket 3 marta qoʻsh zar tashladi va Qamoqqa yuborildi.`;
+          addLogOnly(speech);
+          speak(speech);
+          renderAll();
+          return;
+        }
+      } else {
+        state.doublesCount = 0;
+      }
+
+      const moveSummary = executeMoveAndResolve(player, sum, isDouble);
+      if (!player.bankrupt) {
+        const fullSpeech = isRu
+          ? `${player.name} выбросил ${d1} и ${d2} (всего ${sum}). ${moveSummary}`
+          : `${player.name} ${d1} va ${d2} (jami ${sum}) tashladi. ${moveSummary}`;
+        addLogOnly(fullSpeech);
+        speak(fullSpeech);
+      }
+      renderAll();
+    }
+
+    function executeMoveAndResolve(player, steps, isDouble) {
+      const isRu = uiLang === "ru";
+      const oldPos = player.position;
+      const totalTiles = state.board.length;
+      const newPos = (oldPos + steps) % totalTiles;
+      let parts = [];
+
+      if (oldPos + steps >= totalTiles) {
+        player.money += 200;
+        parts.push(isRu ? "Прошёл СТАРТ и получил 200 долларов." : "STARTdan oʻtib 200 dollar oldi.");
+      }
+
+      player.position = newPos;
+      const tile = state.board[newPos];
+      const tileName = getTileDisplayName(tile);
+      parts.push(isRu ? `встал на клетку ${newPos} «${tileName}».` : `${newPos}-katak "${tileName}"ga keldi.`);
+
+      state.phase = "ACTION";
+
+      if (tile.type === "start" || tile.type === "jail" || tile.type === "parking") {
+        state.phase = "END_TURN";
+      } else if (tile.type === "go_to_jail") {
+        player.position = 9;
+        player.inJail = true;
+        player.jailTurns = 0;
+        state.phase = "END_TURN";
+        SFX.jail();
+        parts.push(isRu ? "Отправлен в тюрьму." : "Qamoqqa yuborildi.");
+      } else if (tile.type === "tax") {
+        applyMoneyTransfer(player, tile.amount, null);
+        if (!player.bankrupt && state.phase !== "GAME_OVER") state.phase = "END_TURN";
+        parts.push(isRu ? `Заплатил налог ${tile.amount} долларов.` : `${tile.amount} dollar soliq toʻladi.`);
+      } else if (tile.type === "chance" || tile.type === "chest") {
+        const cardRes = applyCardOutcome(tile.type, player);
+        if (!player.bankrupt && state.phase !== "END_TURN" && state.phase !== "GAME_OVER") {
+          state.phase = "END_TURN";
+        }
+        parts.push(cardRes);
+      } else if (tile.owner === null && tile.onAuction && state.gameVariant === "single_winner") {
+        const activeIds = activePlayers().map((ap) => ap.id);
+        state.auction = {
+          tileId: tile.id,
+          initiatorId: player.id,
+          stage: "START_BID",
+          highestBid: 0,
+          highestBidderId: null,
+          activeBidders: activeIds,
+          turnIndex: 0,
+          postAuctionTurnId: player.id
+        };
+        state.phase = "AUCTION";
+        parts.push(
+          isRu
+            ? `Имущество банкрота на аукционе. ${player.name} назначает начальную цену.`
+            : `Bankrot mulki auksionda. ${player.name} boshlangʻich narxni belgilaydi.`
+        );
+        scheduleAuctionBotIfNeeded();
+      } else if (tile.owner === null) {
+        parts.push(isRu ? `Цена ${tile.price} долларов, свободно.` : `Narxi ${tile.price} dollar, boʻsh.`);
+      } else if (tile.owner === player.id) {
+        state.phase = "END_TURN";
+        parts.push(isRu ? "Своя собственность." : "Oʻzining mulki.");
+      } else {
+        const owner = state.players[tile.owner];
+        if (owner && !owner.bankrupt) {
+          const rent = calculateRent(tile, steps);
+          applyMoneyTransfer(player, rent, owner);
+          parts.push(
+            isRu
+              ? `Заплатил ренту ${rent} долларов игроку ${owner.name}.`
+              : `${owner.name}ga ${rent} dollar ijara toʻladi.`
+          );
+        }
+        if (!player.bankrupt && state.phase !== "GAME_OVER") state.phase = "END_TURN";
+      }
+
+      if (isDouble && state.phase === "END_TURN" && !player.inJail && !player.bankrupt) {
+        state.phase = "ROLL";
+        parts.push(isRu ? "Бросает ещё раз за дубль." : "Qoʻsh zar sabab yana zar tashlaydi.");
+      }
+
+      return parts.join(" ");
+    }
+
+    function performBuyProperty() {
+      const player = currentPlayer();
+      const tile = state.board[player.position];
+      if (!tile || !["property", "railroad", "utility"].includes(tile.type)) return;
+      if (tile.owner !== null || tile.onAuction || player.money < tile.price) return;
+
+      player.money -= tile.price;
+      tile.owner = player.id;
+      tile.mortgaged = false;
+      SFX.buy();
+      state.phase = "END_TURN";
+
+      const tileName = getTileDisplayName(tile);
+      const msg =
+        uiLang === "ru"
+          ? `${player.name} купил «${tileName}» за ${tile.price} долларов. Остаток: ${player.money} долларов.`
+          : `${player.name} "${tileName}"ni ${tile.price} dollarga sotib oldi. Qolgan puli ${player.money} dollar.`;
+      addLogOnly(msg);
+      speak(msg);
+      renderAll();
+    }
+
+    function performBuildHouse() {
+      const player = currentPlayer();
+      const candidates = [state.board[player.position], ...state.board].filter(
+        (t) => t && t.type === "property" && t.owner === player.id && !t.mortgaged && (t.houses || 0) < 4
+      );
+      const target = candidates[0];
+      if (!target || player.money < target.houseCost) return;
+
+      player.money -= target.houseCost;
+      target.houses = (target.houses || 0) + 1;
+      SFX.buy();
+
+      const tileName = getTileDisplayName(target);
+      const msg =
+        uiLang === "ru"
+          ? `${player.name} построил дом на «${tileName}». Домов: ${target.houses}.`
+          : `${player.name} "${tileName}"ga uy qurdi. Uylar soni ${target.houses} ta.`;
+      addLogOnly(msg);
+      speak(msg);
+      renderAll();
+    }
+
+    function performToggleMortgage() {
+      const player = currentPlayer();
+      const owned = state.board.filter((t) => t.owner === player.id && (t.houses || 0) === 0);
+      if (!owned.length) return;
+      const target = owned.includes(state.board[player.position]) ? state.board[player.position] : owned[0];
+      const tileName = getTileDisplayName(target);
+      const halfVal = Math.round(target.price / 2);
+      if (!target.mortgaged) {
+        target.mortgaged = true;
+        player.money += halfVal;
+        SFX.pay();
+        const msg =
+          uiLang === "ru"
+            ? `${player.name} заложил «${tileName}» за ${halfVal} долларов.`
+            : `${player.name} "${tileName}"ni garovga qoʻyib ${halfVal} dollar oldi.`;
+        addLogOnly(msg);
+        speak(msg);
+      } else {
+        const redeemCost = Math.round(halfVal * 1.1);
+        if (player.money < redeemCost) return;
+        player.money -= redeemCost;
+        target.mortgaged = false;
+        SFX.buy();
+        const msg =
+          uiLang === "ru"
+            ? `${player.name} выкупил «${tileName}» из залога.`
+            : `${player.name} "${tileName}"ni garovdan chiqardi.`;
+        addLogOnly(msg);
+        speak(msg);
+      }
+      renderAll();
+    }
+
+    function performPayJailFine() {
+      const player = currentPlayer();
+      if (!player.inJail || player.money < 50) return;
+      const ok = applyMoneyTransfer(player, 50, null);
+      if (ok && !player.bankrupt && state.phase !== "GAME_OVER") {
+        player.inJail = false;
+        player.jailTurns = 0;
+        state.phase = "ROLL";
+        const msg =
+          uiLang === "ru"
+            ? `${player.name} заплатил 50 долларов и вышел из тюрьмы.`
+            : `${player.name} 50 dollar toʻlab qamoqdan chiqdi.`;
+        addLogOnly(msg);
+        speak(msg);
+      }
+      renderAll();
+    }
+
+    function performEndTurn() {
+      if (isPaused || state.phase === "NOT_STARTED" || state.phase === "GAME_OVER") return;
+      if (checkGameEndCondition(null)) return;
+      advanceTurnToNextAlive();
+    }
+
+    // =========================================================================
+    // 5.5. BANKROT MULKI AUKSIONI ("BITTA G'OLIB" TURIDA)
+    // =========================================================================
+    function getCurrentAuctionBidder() {
+      const auc = state.auction;
+      if (!auc || !Array.isArray(auc.activeBidders) || auc.activeBidders.length === 0) return null;
+      const safeIndex = ((auc.turnIndex % auc.activeBidders.length) + auc.activeBidders.length) % auc.activeBidders.length;
+      const pid = auc.activeBidders[safeIndex];
+      return state.players.find((p) => p.id === pid && !p.bankrupt) || null;
+    }
+
+    function dispatchAuctionAction(subAction, amount = null) {
+      if (isPaused || !state.auction) return;
+      if (state.mode === "online_join") {
+        sendToHost({ type: "AUCTION_ACTION", subAction, amount, senderPeerId: myPeerId });
+        return;
+      }
+      if (subAction === "OPEN") openAuctionWithStartPrice(amount);
+      else if (subAction === "BID") placeAuctionBid(amount);
+      else if (subAction === "PASS") passAuctionBidder();
+      syncOnlineState();
+    }
+
+    function openAuctionWithStartPrice(customAmount = null) {
+      const auc = state.auction;
+      if (!auc || auc.stage !== "START_BID" || isPaused) return;
+      const initiator = state.players.find((p) => p.id === auc.initiatorId && !p.bankrupt);
+      const tile = state.board[auc.tileId];
+      if (!initiator || !tile) return;
+
+      const rawVal =
+        customAmount !== null
+          ? Number(customAmount)
+          : Number(document.getElementById("auctionStartPriceInput").value);
+      const startPrice = Math.max(1, Math.floor(rawVal || 1));
+
+      if (initiator.money < startPrice) {
+        const errMsg =
+          uiLang === "ru"
+            ? `Недостаточно денег (${initiator.money} долларов).`
+            : `Mablagʻ yetarli emas (${initiator.money} dollar).`;
+        addLogOnly(errMsg);
+        speak(errMsg);
+        return;
+      }
+
+      auc.stage = "BIDDING";
+      auc.highestBid = startPrice;
+      auc.highestBidderId = initiator.id;
+
+      auc.activeBidders = auc.activeBidders.filter((pid) => {
+        const pl = state.players.find((x) => x.id === pid);
+        return pl && !pl.bankrupt;
+      });
+
+      if (auc.activeBidders.length <= 1) {
+        advanceOrFinishAuction();
+        return;
+      }
+
+      const idx = auc.activeBidders.indexOf(initiator.id);
+      auc.turnIndex = ((idx >= 0 ? idx : 0) + 1) % auc.activeBidders.length;
+
+      const tileName = getTileDisplayName(tile);
+      const nextBidder = getCurrentAuctionBidder();
+      const msg =
+        uiLang === "ru"
+          ? `${initiator.name} открыл аукцион на «${tileName}» с ценой ${startPrice} долларов. Ход ставки: ${nextBidder ? nextBidder.name : ""}.`
+          : `${initiator.name} "${tileName}" uchun auksionni ${startPrice} dollar boshlangʻich narx bilan ochdi. Navbat ${nextBidder ? nextBidder.name : ""}da.`;
+      addLogOnly(msg);
+      speak(msg);
+      renderAll();
+      scheduleAuctionBotIfNeeded();
+    }
+
+    function advanceOrFinishAuction() {
+      const auc = state.auction;
+      if (!auc) return;
+      const tile = state.board[auc.tileId];
+      const tileName = getTileDisplayName(tile);
+
+      auc.activeBidders = auc.activeBidders.filter((pid) => {
+        const pl = state.players.find((x) => x.id === pid);
+        return pl && !pl.bankrupt;
+      });
+
+      if (auc.activeBidders.length <= 1) {
+        const winnerId = auc.highestBidderId !== null ? auc.highestBidderId : auc.activeBidders[0];
+        const winner = state.players.find((p) => p.id === winnerId && !p.bankrupt);
+        const finalPrice = auc.highestBid;
+
+        if (winner && tile && finalPrice > 0 && winner.money >= finalPrice) {
+          winner.money -= finalPrice;
+          tile.owner = winner.id;
+          tile.onAuction = false;
+          tile.mortgaged = false;
+          SFX.buy();
+          const winMsg =
+            uiLang === "ru"
+              ? `Аукцион завершён! «${tileName}» достаётся ${winner.name} за ${finalPrice} долларов.`
+              : `Auksion yakunlandi! "${tileName}" ${finalPrice} dollar evaziga ${winner.name}ga oʻtdi.`;
+          addLogOnly(winMsg);
+          speak(winMsg);
+        } else if (tile) {
+          tile.onAuction = false;
+          const noWinMsg =
+            uiLang === "ru"
+              ? `Аукцион на «${tileName}» завершён без покупки.`
+              : `"${tileName}" boʻyicha auksion xaridsiz yakunlandi.`;
+          addLogOnly(noWinMsg);
+          speak(noWinMsg);
+        }
+
+        const returnTurnId = auc.postAuctionTurnId ?? state.currentTurn;
+        state.auction = null;
+        const returnPlayer = state.players[returnTurnId];
+        if (!returnPlayer || returnPlayer.bankrupt) {
+          advanceTurnToNextAlive();
+        } else {
+          state.currentTurn = returnTurnId;
+          state.phase = "END_TURN";
+          renderAll();
+          syncOnlineState();
+          scheduleBotIfNeeded();
+        }
+        return;
+      }
+
+      auc.turnIndex = auc.turnIndex % auc.activeBidders.length;
+      const nextB = getCurrentAuctionBidder();
+      if (nextB) {
+        const turnMsg =
+          uiLang === "ru"
+            ? `Текущая ставка: ${auc.highestBid} долларов. Ход ${nextB.name}.`
+            : `Joriy narx: ${auc.highestBid} dollar. Navbat ${nextB.name}da.`;
+        addLogOnly(turnMsg);
+        speak(turnMsg);
+      }
+      renderAll();
+      syncOnlineState();
+      scheduleAuctionBotIfNeeded();
+    }
+
+    function placeAuctionBid(customBid = null) {
+      const auc = state.auction;
+      if (!auc || auc.stage !== "BIDDING" || isPaused) return;
+      const bidder = getCurrentAuctionBidder();
+      if (!bidder) return;
+
+      const rawBid =
+        customBid !== null
+          ? Number(customBid)
+          : Number(document.getElementById("auctionBidPriceInput").value);
+      const nextBid = Math.floor(rawBid || 0);
+
+      if (nextBid <= auc.highestBid) {
+        const errMsg =
+          uiLang === "ru"
+            ? `Ставка должна быть выше ${auc.highestBid} долларов.`
+            : `Narx joriy ${auc.highestBid} dollardan yuqori boʻlishi kerak.`;
+        addLogOnly(errMsg);
+        speak(errMsg);
+        return;
+      }
+
+      if (bidder.money < nextBid) {
+        const errMsg =
+          uiLang === "ru"
+            ? `У ${bidder.name} недостаточно денег (${bidder.money} долларов).`
+            : `${bidder.name}da yetarli mablagʻ yoʻq (${bidder.money} dollar).`;
+        addLogOnly(errMsg);
+        speak(errMsg);
+        return;
+      }
+
+      auc.highestBid = nextBid;
+      auc.highestBidderId = bidder.id;
+      SFX.buy();
+
+      const idx = auc.activeBidders.indexOf(bidder.id);
+      auc.turnIndex = ((idx >= 0 ? idx : 0) + 1) % auc.activeBidders.length;
+
+      const msg =
+        uiLang === "ru"
+          ? `${bidder.name} повысил цену до ${nextBid} долларов.`
+          : `${bidder.name} narxni ${nextBid} dollarga koʻtardi.`;
+      addLogOnly(msg);
+      speak(msg);
+      renderAll();
+      scheduleAuctionBotIfNeeded();
+    }
+
+    function passAuctionBidder() {
+      const auc = state.auction;
+      if (!auc || auc.stage !== "BIDDING" || isPaused) return;
+      const bidder = getCurrentAuctionBidder();
+      if (!bidder) return;
+
+      const idx = auc.activeBidders.indexOf(bidder.id);
+      if (idx !== -1) {
+        auc.activeBidders.splice(idx, 1);
+        auc.turnIndex = auc.activeBidders.length > 0 ? idx % auc.activeBidders.length : 0;
+      }
+
+      const msg =
+        uiLang === "ru"
+          ? `${bidder.name} нажал «Согласен» и покинул аукцион.`
+          : `${bidder.name} "Roziman" deb auksionni tark etdi.`;
+      addLogOnly(msg);
+      speak(msg);
+      advanceOrFinishAuction();
+    }
+
+    function scheduleAuctionBotIfNeeded() {
+      const auc = state.auction;
+      if (!auc || isPaused || state.mode !== "offline") return;
+
+      if (auc.stage === "START_BID") {
+        const initiator = state.players.find((p) => p.id === auc.initiatorId && !p.bankrupt);
+        if (initiator && initiator.isBot) {
+          setTimeout(() => {
+            if (!state.auction || state.auction.stage !== "START_BID" || isPaused) return;
+            const tile = state.board[state.auction.tileId];
+            const startVal = Math.min(initiator.money, Math.max(20, Math.round((tile?.price || 100) * 0.4)));
+            openAuctionWithStartPrice(startVal);
+          }, Math.min(1800, getBotDelay()));
+        }
+        return;
+      }
+
+      if (auc.stage === "BIDDING") {
+        const bidder = getCurrentAuctionBidder();
+        if (bidder && bidder.isBot) {
+          setTimeout(() => {
+            if (!state.auction || state.auction.stage !== "BIDDING" || isPaused) return;
+            const currentB = getCurrentAuctionBidder();
+            if (!currentB || currentB.id !== bidder.id) return;
+            const tile = state.board[state.auction.tileId];
+            const maxBotBid = Math.min(bidder.money, Math.round((tile?.price || 150) * 0.85));
+            const nextRaise = state.auction.highestBid + 20;
+            if (state.auction.highestBidderId !== bidder.id && nextRaise <= maxBotBid && Math.random() < 0.6) {
+              placeAuctionBid(nextRaise);
+            } else {
+              passAuctionBidder();
+            }
+          }, Math.min(1800, getBotDelay()));
+        }
+      }
+    }
+
+    function renderAuctionPanel() {
+      const panel = document.getElementById("auctionPanel");
+      const startBox = document.getElementById("auctionStartBox");
+      const bidBox = document.getElementById("auctionBidBox");
+      const infoBox = document.getElementById("auctionInfoBox");
+      const auc = state.auction;
+
+      if (!auc || state.phase !== "AUCTION") {
+        panel.style.display = "none";
+        startBox.style.display = "none";
+        bidBox.style.display = "none";
+        return;
+      }
+
+      panel.style.display = "block";
+      const tile = state.board[auc.tileId];
+      const tileName = getTileDisplayName(tile);
+      const initiator = state.players.find((p) => p.id === auc.initiatorId);
+      const leaderObj = auc.highestBidderId !== null ? state.players.find((p) => p.id === auc.highestBidderId) : null;
+      const currentB = getCurrentAuctionBidder();
+
+      if (auc.stage === "START_BID") {
+        infoBox.innerHTML =
+          uiLang === "ru"
+            ? `<div>🏠 Клетка: <strong>#${tile.id} ${escapeHtml(tileName)}</strong></div>
+               <div>👤 Начинает аукцион: <strong>${escapeHtml(initiator?.name || "")}</strong> (деньги: $${initiator?.money || 0})</div>`
+            : `<div>🏠 Katak: <strong>#${tile.id} ${escapeHtml(tileName)}</strong></div>
+               <div>👤 Auksionni boshlovchi: <strong>${escapeHtml(initiator?.name || "")}</strong> (mablagʻ: $${initiator?.money || 0})</div>`;
+        startBox.style.display = "flex";
+        bidBox.style.display = "none";
+        const isMyInit = initiator && !initiator.isBot && (state.mode === "offline" || initiator.peerId === myPeerId);
+        const canInit = !isPaused && Boolean(isMyInit);
+        document.getElementById("openAuctionBtn").disabled = !canInit;
+        document.getElementById("auctionStartPriceInput").disabled = !canInit;
+      } else {
+        infoBox.innerHTML =
+          uiLang === "ru"
+            ? `<div>🏠 Клетка: <strong>#${tile.id} ${escapeHtml(tileName)}</strong></div>
+               <div>💰 Высшая цена: <strong>$${auc.highestBid}</strong> (${escapeHtml(leaderObj?.name || "—")})</div>
+               <div>🎯 Ход ставки: <strong>${escapeHtml(currentB?.name || "—")}</strong> (деньги: $${currentB?.money || 0})</div>`
+            : `<div>🏠 Katak: <strong>#${tile.id} ${escapeHtml(tileName)}</strong></div>
+               <div>💰 Eng baland narx: <strong>$${auc.highestBid}</strong> (${escapeHtml(leaderObj?.name || "—")})</div>
+               <div>🎯 Navbatdagi ishtirokchi: <strong>${escapeHtml(currentB?.name || "—")}</strong> (mablagʻ: $${currentB?.money || 0})</div>`;
+        startBox.style.display = "none";
+        bidBox.style.display = "flex";
+
+        const isMyBid = currentB && !currentB.isBot && (state.mode === "offline" || currentB.peerId === myPeerId);
+        const canBid = !isPaused && Boolean(isMyBid);
+        const bidInput = document.getElementById("auctionBidPriceInput");
+        bidInput.min = String(auc.highestBid + 1);
+        if (Number(bidInput.value) <= auc.highestBid) {
+          bidInput.value = String(auc.highestBid + 20);
+        }
+        bidInput.disabled = !canBid;
+        document.getElementById("placeBidBtn").disabled = !canBid;
+        document.getElementById("passAuctionBtn").disabled = !canBid;
+      }
+    }
+
+    // =========================================================================
+    // 6. BOT HARAKATI
+    // =========================================================================
+    function scheduleBotIfNeeded() {
+      clearBotTimer();
+      if (isPaused || state.mode !== "offline" || state.phase === "NOT_STARTED" || state.phase === "GAME_OVER" || state.phase === "AUCTION") return;
+      const bot = currentPlayer();
+      if (!bot || !bot.isBot || bot.bankrupt) return;
+
+      const delay = getBotDelay();
+
+      botTimer = setTimeout(() => {
+        if (isPaused || state.phase === "NOT_STARTED" || state.phase === "GAME_OVER" || state.phase === "AUCTION") return;
+        if (state.phase === "ROLL") {
+          if (bot.inJail && bot.money >= 250) {
+            performPayJailFine();
+          }
+          if (!isPaused && state.phase !== "GAME_OVER" && !bot.bankrupt) performRollDice();
+          scheduleBotIfNeeded();
+        } else if (state.phase === "ACTION") {
+          const tile = state.board[bot.position];
+          if (tile && tile.owner === null && !tile.onAuction && bot.money >= tile.price + 120) {
+            performBuyProperty();
+          } else {
+            state.phase = "END_TURN";
+            renderAll();
+          }
+          scheduleBotIfNeeded();
+        } else if (state.phase === "END_TURN") {
+          const buildable = state.board.find(
+            (t) => t.type === "property" && t.owner === bot.id && !t.mortgaged && (t.houses || 0) < 3 && bot.money >= t.houseCost + 250
+          );
+          if (buildable) {
+            performBuildHouse();
+          }
+          performEndTurn();
+        }
+      }, delay);
+    }
+
+    // =========================================================================
+    // 7. O'YINCHI / BOT BATAFSIL HOLATI
+    // =========================================================================
+    function getPlayerDetailedReport(playerId) {
+      const p = state.players.find((item) => item.id === playerId);
+      if (!p) return "";
+
+      const isRu = uiLang === "ru";
+      const currentTile = state.board[p.position];
+      const tileName = getTileDisplayName(currentTile);
+      const ownedTiles = state.board.filter((t) => t.owner === p.id);
+
+      const propsText = ownedTiles.length
+        ? ownedTiles
+            .map((t) => {
+              let detail = `${getTileDisplayName(t)} (#${t.id})`;
+              if (t.houses > 0) detail += isRu ? `, домов: ${t.houses}` : `, ${t.houses} ta uy`;
+              if (t.mortgaged) detail += isRu ? `, в залоге` : `, garovda`;
+              return detail;
+            })
+            .join("; ")
+        : isRu
+        ? "Нет имущества"
+        : "Mulk yoʻq";
+
+      const roleLabel = p.isBot ? (isRu ? "Бот" : "Bot") : isRu ? "Игрок" : "Oʻyinchi";
+      const statusLabel = p.bankrupt
+        ? isRu ? "Банкрот (наблюдает за игрой)" : "Bankrot (oʻyinni kuzatmoqda)"
+        : p.inJail
+        ? isRu ? `В тюрьме (${p.jailTurns}/3)` : `Qamoqda (${p.jailTurns}/3 urinish)`
+        : isRu ? "Активен" : "Faol";
+
+      return isRu
+        ? `${p.name} (${roleLabel}). Статус: ${statusLabel}. Деньги: ${p.money} долларов. Клетка: ${p.position}, ${tileName}. Имущества: ${ownedTiles.length} (${propsText}).`
+        : `${p.name} (${roleLabel}). Holati: ${statusLabel}. Puli: ${p.money} dollar. Turgan katagi: ${p.position}-katak, ${tileName}. Mulklari soni: ${ownedTiles.length} ta (${propsText}).`;
+    }
+
+    function inspectPlayerCard(playerId) {
+      const p = state.players.find((item) => item.id === playerId);
+      if (!p) return;
+
+      state.inspectedPlayerId = playerId;
+      const report = getPlayerDetailedReport(playerId);
+      renderDetailPanelOnly();
+      speak(report);
+    }
+
+    function renderDetailPanelOnly() {
+      const panel = document.getElementById("playerDetailPanel");
+      if (state.inspectedPlayerId === null) {
+        panel.style.display = "none";
+        return;
+      }
+      const p = state.players.find((item) => item.id === state.inspectedPlayerId);
+      if (!p) {
+        panel.style.display = "none";
+        return;
+      }
+
+      const isRu = uiLang === "ru";
+      const ownedTiles = state.board.filter((t) => t.owner === p.id);
+      const currentTile = state.board[p.position];
+
+      panel.style.display = "block";
+      panel.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>📋 ${escapeHtml(p.name)} — ${isRu ? "Подробная информация" : "Toʻliq maʼlumot"}</strong>
+          <button type="button" onclick="closePlayerDetail()" style="padding:4px 10px;">✖️ ${isRu ? "Закрыть" : "Yopish"}</button>
+        </div>
+        <div style="margin-top:6px;">
+          <div>💰 <strong>${t("moneyLabel")}:</strong> $${p.money}</div>
+          <div>📍 <strong>${t("tileLabel")}:</strong> #${p.position} — ${escapeHtml(getTileDisplayName(currentTile))}</div>
+          <div>📊 <strong>${isRu ? "Статус" : "Holati"}:</strong> ${
+            p.bankrupt ? t("bankruptText") : p.inJail ? `${t("jailedText")} (${p.jailTurns}/3)` : isRu ? "Активен" : "Faol"
+          }</div>
+          <div>🏘️ <strong>${t("propsLabel")} (${ownedTiles.length}):</strong> ${
+            ownedTiles.length
+              ? ownedTiles
+                  .map(
+                    (t) =>
+                      `${escapeHtml(getTileDisplayName(t))} ($${t.price}${
+                        t.houses ? `, ${t.houses} ${t("housesShort")}` : ""
+                      }${t.mortgaged ? `, ${t("mortgagedTag")}` : ""})`
+                  )
+                  .join(", ")
+              : isRu ? "Пока нет клеток" : "Hali katak sotib olmagan"
+          }</div>
+        </div>
+      `;
+    }
+
+    function closePlayerDetail() {
+      state.inspectedPlayerId = null;
+      document.getElementById("playerDetailPanel").style.display = "none";
+    }
+
+    // =========================================================================
+    // 8. ONLAYN SERVER, ADMIN HUQUQLARI (CHIQARISH / BLOKLASH) VA "NAZAD" OGOHLANTIRISH
+    // =========================================================================
+    let peer = null;
+    let myPeerId = "local";
+    let hostConnection = null;
+    let clientConnections = [];
+    let localAudioStream = null;
+    let micEnabled = false;
+    let activeMediaCalls = [];
+
+    function appendChatMessage(senderName, text, speakIncoming = false) {
+      const cleanText = String(text || "").trim();
+      if (!cleanText) return;
+      const time = new Date().toLocaleTimeString(uiLang === "ru" ? "ru-RU" : "uz-UZ", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      state.chatMessages.push({
+        sender: senderName || (uiLang === "ru" ? "Участник" : "Ishtirokchi"),
+        text: cleanText,
+        time
+      });
+      if (state.chatMessages.length > 100) {
+        state.chatMessages.shift();
+      }
+      renderOnlineChat();
+      if (speakIncoming) {
+        const spoken =
+          uiLang === "ru"
+            ? `${senderName} написал: ${cleanText}`
+            : `${senderName} yozdi: ${cleanText}`;
+        speak(spoken);
+      }
+    }
+
+    function sendOnlineChatMessage() {
+      const input = document.getElementById("onlineChatInput");
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      const myName =
+        document.getElementById("playerNameInput").value.trim() ||
+        (uiLang === "ru" ? "Игрок" : "Oʻyinchi");
+
+      if (state.mode === "online_host") {
+        appendChatMessage(myName, text, false);
+        input.value = "";
+        syncOnlineState();
+      } else if (state.mode === "online_join") {
+        sendToHost({
+          type: "CHAT_MESSAGE",
+          sender: myName,
+          text,
+          senderPeerId: myPeerId
+        });
+        input.value = "";
+      }
+    }
+
+    function renderOnlineChat() {
+      const box = document.getElementById("onlineChatBox");
+      const listEl = document.getElementById("onlineChatMessages");
+      if (!box || !listEl) return;
+
+      const activeOnline = state.mode.startsWith("online") && Boolean(peer);
+      box.style.display = activeOnline ? "block" : "none";
+      if (!activeOnline) return;
+
+      if (!state.chatMessages || state.chatMessages.length === 0) {
+        listEl.innerHTML = `<div style="font-size:0.88rem; color:var(--muted);">${escapeHtml(t("noChatMessagesYet"))}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.chatMessages
+        .map(
+          (m) =>
+            `<div class="log-item"><span style="color:var(--muted);">[${escapeHtml(m.time || "")}]</span> <strong>${escapeHtml(
+              m.sender
+            )}:</strong> ${escapeHtml(m.text)}</div>`
+        )
+        .join("");
+      listEl.scrollTop = listEl.scrollHeight;
+    }
+
+    function sanitizeRoomId(serverAddr, code) {
+      const cleanServer = (serverAddr || "nvdaremote.com").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+      const cleanCode = (code || "1234").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+      return `monopoliya_${cleanServer}_${cleanCode}`;
+    }
+
+    function updateOnlineStatus(msg, speakIt = true) {
+      document.getElementById("onlineStatusBox").textContent = msg;
+      addLogOnly(msg);
+      if (speakIt) speak(msg);
+    }
+
+    function destroyPeer() {
+      if (hostConnection) {
+        try { hostConnection.close(); } catch (_) {}
+        hostConnection = null;
+      }
+      clientConnections.forEach((c) => { try { c.close(); } catch (_) {} });
+      clientConnections = [];
+      activeMediaCalls.forEach((call) => { try { call.close(); } catch (_) {} });
+      activeMediaCalls = [];
+      if (peer) {
+        try { peer.destroy(); } catch (_) {}
+        peer = null;
+      }
+      document.getElementById("leaveOnlineBtn").style.display = "none";
+      document.getElementById("hostAdminPanel").style.display = "none";
+    }
+
+    function createOnlineRoom() {
+      if (typeof Peer === "undefined") {
+        updateOnlineStatus(uiLang === "ru" ? "Библиотека PeerJS не загружена." : "PeerJS kutubxonasi yuklanmadi.");
+        return;
+      }
+      clearBotTimer();
+      destroyPeer();
+      isPaused = false;
+      endedEarly = false;
+      disarmBackExitWarning();
+
+      const serverAddr = document.getElementById("serverAddressInput").value.trim() || "nvdaremote.com";
+      const code = document.getElementById("roomCodeInput").value.trim();
+      if (!code) {
+        updateOnlineStatus(uiLang === "ru" ? "Введите код комнаты." : "Avval xona kodini kiriting.");
+        document.getElementById("roomCodeInput").focus();
+        return;
+      }
+
+      const roomPeerId = sanitizeRoomId(serverAddr, code);
+      const hostName =
+        document.getElementById("playerNameInput").value.trim() ||
+        (uiLang === "ru" ? "Организатор" : "Tashkilotchi");
+
+      state.mode = "online_host";
+      state.gameVariant = document.getElementById("gameVariantSelect").value || "single_winner";
+      state.board = JSON.parse(JSON.stringify(BASE_BOARD));
+      state.players = [];
+      state.phase = "NOT_STARTED";
+      state.firstLoserId = null;
+      state.auction = null;
+
+      updateOnlineStatus(
+        uiLang === "ru"
+          ? `Подключение к серверу «${serverAddr}», код комнаты «${code}»...`
+          : `«${serverAddr}» serveriga ulanilmoqda, xona kodi «${code}»...`
+      );
+
+      peer = new Peer(roomPeerId);
+
+      peer.on("open", (id) => {
+        myPeerId = id;
+        state.players = [
+          {
+            id: 0,
+            name: hostName,
+            isBot: false,
+            isAdmin: true,
+            peerId: myPeerId,
+            color: PLAYER_COLORS[0],
+            money: 1500,
+            position: 0,
+            inJail: false,
+            jailTurns: 0,
+            bankrupt: false
+          }
+        ];
+        SFX.join();
+        document.getElementById("leaveOnlineBtn").style.display = "inline-block";
+        document.getElementById("hostAdminPanel").style.display = "block";
+        renderAll();
+        updateOnlineStatus(
+          uiLang === "ru"
+            ? `Комната открыта! Сервер: ${serverAddr}, Код: ${code}. У вас права администратора.`
+            : `Xona ochildi! Server: ${serverAddr}, Kod: ${code}. Sizda tashkilotchi (admin) huquqi mavjud.`
+        );
+      });
+
+      peer.on("connection", (conn) => {
+        conn.on("open", () => {
+          // Bloklangan foydalanuvchini tekshiramiz
+          const isBlocked = state.blockedPeers.some((b) => b.peerId === conn.peer);
+          if (isBlocked) {
+            conn.send({
+              type: "BLOCKED",
+              message:
+                uiLang === "ru"
+                  ? "Вы заблокированы организатором этой комнаты."
+                  : "Siz ushbu xona tashkilotchisi tomonidan bloklangansiz."
+            });
+            setTimeout(() => { try { conn.close(); } catch (_) {} }, 250);
+            return;
+          }
+          clientConnections.push(conn);
+        });
+
+        conn.on("data", (data) => {
+          if (!data || typeof data !== "object") return;
+
+          if (data.type === "JOIN") {
+            const guestName = (
+              data.name ||
+              (uiLang === "ru" ? `Игрок ${state.players.length + 1}` : `Oʻyinchi ${state.players.length + 1}`)
+            ).slice(0, 24);
+
+            const blockedByNameOrId = state.blockedPeers.some(
+              (b) => b.peerId === conn.peer || b.name.toLowerCase() === guestName.toLowerCase()
+            );
+            if (blockedByNameOrId) {
+              conn.send({
+                type: "BLOCKED",
+                message:
+                  uiLang === "ru"
+                    ? "Вы заблокированы администратором комнаты."
+                    : "Siz xona administratori tomonidan bloklangansiz."
+              });
+              setTimeout(() => { try { conn.close(); } catch (_) {} }, 250);
+              return;
+            }
+
+            if (state.players.length >= 6) {
+              conn.send({
+                type: "ERROR",
+                message: uiLang === "ru" ? "Комната заполнена (максимум 6 игроков)." : "Xona toʻlgan (maksimal 6 oʻyinchi)."
+              });
+              return;
+            }
+
+            const exists = state.players.some((p) => p.peerId === conn.peer);
+            if (!exists) {
+              const newIdx = state.players.length;
+              state.players.push({
+                id: newIdx,
+                name: guestName,
+                isBot: false,
+                isAdmin: false,
+                peerId: conn.peer,
+                lang: data.lang === "ru" ? "ru" : "uz",
+                color: PLAYER_COLORS[newIdx % PLAYER_COLORS.length],
+                money: 1500,
+                position: 0,
+                inJail: false,
+                jailTurns: 0,
+                bankrupt: false
+              });
+              SFX.join();
+              const joinMsg = uiLang === "ru" ? `${guestName} подключился к комнате.` : `${guestName} xonaga ulandi.`;
+              addLogOnly(joinMsg);
+              speak(joinMsg);
+              renderAll();
+              syncOnlineState();
+
+              if (micEnabled && localAudioStream) {
+                callPeerAudio(conn.peer);
+              }
+            }
+          } else if (data.type === "START_MATCH") {
+            startGameByButton();
+          } else if (data.type === "TOGGLE_PAUSE") {
+            togglePauseGame();
+          } else if (data.type === "FINISH_EARLY") {
+            finishGameEarly();
+          } else if (data.type === "ACTION") {
+            executeGameAction(data.action, data.senderPeerId || conn.peer);
+          } else if (data.type === "AUCTION_ACTION") {
+            if (data.subAction === "OPEN") openAuctionWithStartPrice(data.amount);
+            else if (data.subAction === "BID") placeAuctionBid(data.amount);
+            else if (data.subAction === "PASS") passAuctionBidder();
+            syncOnlineState();
+          } else if (data.type === "CHAT_MESSAGE") {
+            const senderLabel =
+              data.sender ||
+              state.players.find((p) => p.peerId === conn.peer)?.name ||
+              (uiLang === "ru" ? "Участник" : "Ishtirokchi");
+            appendChatMessage(senderLabel, data.text, true);
+            syncOnlineState();
+          } else if (data.type === "VOLUNTARY_LEAVE") {
+            handleRemotePlayerLeave(conn.peer, false);
+          }
+        });
+
+        conn.on("close", () => {
+          clientConnections = clientConnections.filter((c) => c.peer !== conn.peer);
+          handleRemotePlayerLeave(conn.peer, true);
+        });
+      });
+
+      peer.on("call", (call) => {
+        call.answer(localAudioStream || undefined);
+        attachRemoteAudio(call);
+      });
+
+      peer.on("error", (err) => {
+        updateOnlineStatus(
+          uiLang === "ru"
+            ? `Ошибка сети: ${err.type || err.message}`
+            : `Tarmoq xatosi: ${err.type || err.message}`
+        );
+      });
+    }
+
+    // Admin huquqi: A'zoni o'yindan chiqarib yuborish yoki bloklash
+    function adminKickOrBlockMember(targetPeerId, shouldBlock = false) {
+      if (state.mode !== "online_host" || !targetPeerId || targetPeerId === myPeerId) return;
+      const targetPlayer = state.players.find((p) => p.peerId === targetPeerId);
+      if (!targetPlayer) return;
+
+      if (shouldBlock && !state.blockedPeers.some((b) => b.peerId === targetPeerId)) {
+        state.blockedPeers.push({ peerId: targetPeerId, name: targetPlayer.name });
+      }
+
+      const targetConn = clientConnections.find((c) => c.peer === targetPeerId);
+      if (targetConn && targetConn.open) {
+        try {
+          targetConn.send({
+            type: shouldBlock ? "BLOCKED" : "KICKED",
+            message: shouldBlock
+              ? uiLang === "ru"
+                ? "Администратор заблокировал вас и удалил из комнаты."
+                : "Tashkilotchi sizni blokladi va xonadan chiqarib yubordi."
+              : uiLang === "ru"
+              ? "Администратор исключил вас из комнаты."
+              : "Tashkilotchi sizni xonadan chiqarib yubordi."
+          });
+          setTimeout(() => { try { targetConn.close(); } catch (_) {} }, 250);
+        } catch (_) {}
+      }
+      clientConnections = clientConnections.filter((c) => c.peer !== targetPeerId);
+
+      const reasonMsg = shouldBlock
+        ? uiLang === "ru"
+          ? `Администратор заблокировал и исключил игрока ${targetPlayer.name}.`
+          : `Tashkilotchi ${targetPlayer.name}ni blokladi va oʻyindan chiqarib yubordi.`
+        : uiLang === "ru"
+        ? `Администратор исключил игрока ${targetPlayer.name} из комнаты.`
+        : `Tashkilotchi ${targetPlayer.name}ni oʻyindan chiqarib yubordi.`;
+
+      if (state.phase === "NOT_STARTED") {
+        state.players = state.players.filter((p) => p.peerId !== targetPeerId);
+        state.players.forEach((p, idx) => { p.id = idx; });
+        addLogOnly(reasonMsg);
+        speak(reasonMsg);
+        renderAll();
+        syncOnlineState();
+      } else if (!targetPlayer.bankrupt) {
+        handleBankruptcy(targetPlayer, null, reasonMsg);
+      } else {
+        addLogOnly(reasonMsg);
+        speak(reasonMsg);
+        renderAll();
+        syncOnlineState();
+      }
+    }
+
+    function adminUnblockPeer(targetPeerId) {
+      state.blockedPeers = state.blockedPeers.filter((b) => b.peerId !== targetPeerId);
+      renderHostAdminPanel();
+      speak(uiLang === "ru" ? "Блокировка снята." : "Blokdan chiqarildi.");
+    }
+
+    function handleRemotePlayerLeave(peerId, wasDisconnect = false) {
+      const leavingPlayer = state.players.find((p) => p.peerId === peerId);
+      if (!leavingPlayer) return;
+
+      if (state.phase === "NOT_STARTED") {
+        state.players = state.players.filter((p) => p.peerId !== peerId);
+        state.players.forEach((p, idx) => { p.id = idx; });
+        const msg =
+          uiLang === "ru"
+            ? `${leavingPlayer.name} покинул комнату.`
+            : `${leavingPlayer.name} xonadan chiqib ketdi.`;
+        addLogOnly(msg);
+        speak(msg);
+        renderAll();
+        syncOnlineState();
+        return;
+      }
+
+      if (!leavingPlayer.bankrupt && state.phase !== "GAME_OVER") {
+        const leaveReason =
+          uiLang === "ru"
+            ? `${leavingPlayer.name} вышел из игры и засчитан проигравшим.`
+            : `${leavingPlayer.name} oʻyindan chiqib ketdi va magʻlub deb topildi.`;
+        handleBankruptcy(leavingPlayer, null, leaveReason);
+      }
+    }
+
+    function joinOnlineRoom() {
+      if (typeof Peer === "undefined") {
+        updateOnlineStatus(uiLang === "ru" ? "Библиотека PeerJS не загружена." : "PeerJS kutubxonasi yuklanmadi.");
+        return;
+      }
+      clearBotTimer();
+      destroyPeer();
+      disarmBackExitWarning();
+
+      const serverAddr = document.getElementById("serverAddressInput").value.trim() || "nvdaremote.com";
+      const code = document.getElementById("roomCodeInput").value.trim();
+      if (!code) {
+        updateOnlineStatus(uiLang === "ru" ? "Введите код комнаты." : "Xona kodini kiriting.");
+        document.getElementById("roomCodeInput").focus();
+        return;
+      }
+
+      const hostPeerId = sanitizeRoomId(serverAddr, code);
+      const guestName =
+        document.getElementById("playerNameInput").value.trim() ||
+        (uiLang === "ru" ? "Гость" : "Mehmon");
+
+      state.mode = "online_join";
+      state.phase = "NOT_STARTED";
+      isPaused = false;
+      endedEarly = false;
+      updateOnlineStatus(
+        uiLang === "ru"
+          ? `Подключение к комнате «${code}» на сервере «${serverAddr}»...`
+          : `«${serverAddr}» serveridagi «${code}» xonasiga ulanilmoqda...`
+      );
+
+      peer = new Peer();
+
+      peer.on("open", (id) => {
+        myPeerId = id;
+        hostConnection = peer.connect(hostPeerId, { reliable: true });
+
+        hostConnection.on("open", () => {
+          SFX.join();
+          document.getElementById("leaveOnlineBtn").style.display = "inline-block";
+          hostConnection.send({ type: "JOIN", name: guestName, lang: uiLang });
+          updateOnlineStatus(
+            uiLang === "ru"
+              ? "Вы успешно подключились к комнате!"
+              : "Siz xonaga muvaffaqiyatli ulandingiz!"
+          );
+        });
+
+        hostConnection.on("data", (data) => {
+          if (!data || typeof data !== "object") return;
+          if (data.type === "STATE_SYNC") {
+            const prevLastLog = state.logs[0];
+            state.board = data.state.board;
+            state.players = data.state.players;
+            state.currentTurn = data.state.currentTurn;
+            state.phase = data.state.phase;
+            isPaused = Boolean(data.state.isPaused);
+            endedEarly = Boolean(data.state.endedEarly);
+            state.gameVariant = data.state.gameVariant || state.gameVariant;
+            state.boardThemePreference = data.state.boardThemePreference || state.boardThemePreference || "auto";
+            state.firstLoserId = data.state.firstLoserId ?? null;
+            const prevChatLen = (state.chatMessages || []).length;
+            state.auction = data.state.auction || null;
+            state.chatMessages = data.state.chatMessages || [];
+            state.lastDice = data.state.lastDice;
+            if (state.chatMessages.length > prevChatLen) {
+              const latest = state.chatMessages[state.chatMessages.length - 1];
+              const myName =
+                document.getElementById("playerNameInput").value.trim() ||
+                (uiLang === "ru" ? "Гость" : "Mehmon");
+              if (latest && latest.sender !== myName) {
+                const spoken =
+                  uiLang === "ru"
+                    ? `${latest.sender} написал: ${latest.text}`
+                    : `${latest.sender} yozdi: ${latest.text}`;
+                speak(spoken);
+              }
+            }
+            state.logs = data.state.logs || [];
+            document.getElementById("diceResult").textContent =
+              `${t("dicePrefix")}: ${state.lastDice[0]} + ${state.lastDice[1]} = ${state.lastDice[0] + state.lastDice[1]}`;
+            renderAll();
+            if (state.logs[0] && state.logs[0] !== prevLastLog && !state.logs[0].includes("Navbat:") && !state.logs[0].includes("Ход:")) {
+              speak(state.logs[0].replace(/^\[[^\]]+\]\s*/, ""));
+            }
+          } else if (data.type === "KICKED" || data.type === "BLOCKED" || data.type === "ERROR") {
+            updateOnlineStatus(data.message);
+            destroyPeer();
+          }
+        });
+
+        hostConnection.on("close", () => {
+          updateOnlineStatus(uiLang === "ru" ? "Соединение с комнатой закрыто." : "Xona bilan aloqa uzildi.");
+          document.getElementById("leaveOnlineBtn").style.display = "none";
+        });
+      });
+
+      peer.on("call", (call) => {
+        call.answer(localAudioStream || undefined);
+        attachRemoteAudio(call);
+      });
+
+      peer.on("error", (err) => {
+        updateOnlineStatus(
+          uiLang === "ru"
+            ? `Ошибка подключения: ${err.type || err.message}`
+            : `Ulanish xatosi: ${err.type || err.message}`
+        );
+      });
+    }
+
+    function sendToHost(payload) {
+      if (hostConnection && hostConnection.open) {
+        try { hostConnection.send(payload); } catch (_) {}
+      }
+    }
+
+    function syncOnlineState() {
+      if (state.mode !== "online_host") return;
+      const payload = {
+        type: "STATE_SYNC",
+        state: {
+          board: state.board,
+          players: state.players,
+          currentTurn: state.currentTurn,
+          phase: state.phase,
+          isPaused: isPaused,
+          endedEarly: endedEarly,
+          gameVariant: state.gameVariant,
+          boardThemePreference: state.boardThemePreference || "auto",
+          firstLoserId: state.firstLoserId,
+          auction: state.auction,
+          chatMessages: state.chatMessages || [],
+          lastDice: state.lastDice,
+          logs: state.logs
+        }
+      };
+      clientConnections.forEach((conn) => {
+        if (conn.open) {
+          try { conn.send(payload); } catch (_) {}
+        }
+      });
+    }
+
+    // Nazad (Orqaga) tugmasi bilan chiqishda ikki bosqichli ogohlantirish
+    function getBackExitWarningMessage() {
+      if (state.gameVariant === "single_winner") {
+        return t("backWarnSingleWinner");
+      }
+      return t("backWarnSingleLoser");
+    }
+
+    function armBackExitWarning() {
+      backExitArmed = true;
+      const warnBox = document.getElementById("backExitWarningBox");
+      const warnText = document.getElementById("backExitWarningText");
+      const msg = getBackExitWarningMessage();
+      warnText.textContent = "⚠️ " + msg;
+      warnBox.style.display = "block";
+      speak(msg, true);
+
+      if (backExitTimer) clearTimeout(backExitTimer);
+      backExitTimer = setTimeout(() => {
+        disarmBackExitWarning();
+      }, 9000);
+    }
+
+    function disarmBackExitWarning() {
+      backExitArmed = false;
+      if (backExitTimer) {
+        clearTimeout(backExitTimer);
+        backExitTimer = null;
+      }
+      const warnBox = document.getElementById("backExitWarningBox");
+      if (warnBox) warnBox.style.display = "none";
+    }
+
+    function executeVoluntaryMatchLeave() {
+      disarmBackExitWarning();
+      const me =
+        state.mode === "offline"
+          ? state.players[0]
+          : state.players.find((p) => p.peerId === myPeerId);
+
+      if (state.mode === "online_join") {
+        sendToHost({ type: "VOLUNTARY_LEAVE", senderPeerId: myPeerId });
+        const msg =
+          uiLang === "ru"
+            ? "Вы вышли из онлайн-игры."
+            : "Siz onlayn oʻyindan chiqdingiz.";
+        addLogOnly(msg);
+        speak(msg, true);
+        destroyPeer();
+        state.phase = "NOT_STARTED";
+        renderAll();
+        return;
+      }
+
+      if (me && !me.bankrupt && state.phase !== "NOT_STARTED" && state.phase !== "GAME_OVER") {
+        const leaveReason =
+          uiLang === "ru"
+            ? `${me.name} покинул игру и признан проигравшим.`
+            : `${me.name} oʻyindan chiqib ketdi va magʻlub deb topildi.`;
+        handleBankruptcy(me, null, leaveReason);
+      }
+
+      if (state.mode === "online_host") {
+        syncOnlineState();
+        destroyPeer();
+        state.phase = "NOT_STARTED";
+        renderAll();
+      }
+    }
+
+    // Android MainActivity Back tugmasidan chaqiriladi: "STAY" qaytsa ilova yopilmaydi, "EXIT" qaytsa yopiladi
+    window.handleAndroidBackPress = function () {
+      const isOnlineActiveMatch =
+        state.mode.startsWith("online") &&
+        state.phase !== "NOT_STARTED" &&
+        state.phase !== "GAME_OVER";
+
+      const me =
+        state.mode === "offline"
+          ? state.players[0]
+          : state.players.find((p) => p.peerId === myPeerId);
+
+      if (isOnlineActiveMatch && me && !me.bankrupt) {
+        if (!backExitArmed) {
+          armBackExitWarning();
+          return "STAY";
+        } else {
+          executeVoluntaryMatchLeave();
+          return "STAY";
+        }
+      }
+      return "EXIT";
+    };
+
+    function attachRemoteAudio(call) {
+      activeMediaCalls.push(call);
+      call.on("stream", (remoteStream) => {
+        let audioEl = document.getElementById(`audio_${call.peer}`);
+        if (!audioEl) {
+          audioEl = document.createElement("audio");
+          audioEl.id = `audio_${call.peer}`;
+          audioEl.autoplay = true;
+          document.getElementById("remoteAudiosContainer").appendChild(audioEl);
+        }
+        audioEl.srcObject = remoteStream;
+      });
+    }
+
+    function callPeerAudio(targetPeerId) {
+      if (!peer || !localAudioStream || !targetPeerId || targetPeerId === myPeerId) return;
+      try {
+        const call = peer.call(targetPeerId, localAudioStream);
+        if (call) attachRemoteAudio(call);
+      } catch (_) {}
+    }
+
+    async function toggleMicrophone() {
+      const btn = document.getElementById("toggleMicBtn");
+
+      if (!micEnabled) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          speak(uiLang === "ru" ? "Микрофон не поддерживается." : "Mikrofon qoʻllab-quvvatlanmaydi.");
+          return;
+        }
+        try {
+          localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          micEnabled = true;
+          btn.setAttribute("aria-pressed", "true");
+          btn.textContent = t("micOn");
+          speak(uiLang === "ru" ? "Микрофон включён." : "Mikrofon yoqildi.");
+
+          state.players.forEach((p) => {
+            if (!p.isBot && p.peerId && p.peerId !== myPeerId && p.peerId !== "local") {
+              callPeerAudio(p.peerId);
+            }
+          });
+        } catch (_) {
+          speak(uiLang === "ru" ? "Нет доступа к микрофону." : "Mikrofonga ruxsat berilmadi.");
+        }
+      } else {
+        if (localAudioStream) {
+          localAudioStream.getTracks().forEach((tr) => tr.stop());
+          localAudioStream = null;
+        }
+        micEnabled = false;
+        btn.setAttribute("aria-pressed", "false");
+        btn.textContent = t("micOff");
+        speak(uiLang === "ru" ? "Микрофон выключен." : "Mikrofon oʻchirildi.");
+      }
+    }
+
+    // =========================================================================
+    // 9. INTERNETDAN BOYITISH VA GEMINI API
+    // =========================================================================
+    async function enrichBoardFromInternet() {
+      let extraUz = [...EXTRA_CITY_POOL_UZ];
+      let extraRu = [...EXTRA_CITY_POOL_RU];
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const resp = await fetch("https://restcountries.com/v3.1/region/asia?fields=name,capital", {
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (resp.ok) {
+          const data = await resp.json();
+          const capitals = data
+            .map((item) => item.capital && item.capital[0])
+            .filter(Boolean)
+            .slice(0, 10);
+          if (capitals.length > 0) {
+            extraUz = [...capitals.map((c) => `${c} Markazi`), ...extraUz];
+            extraRu = [...capitals.map((c) => `Центр ${c}`), ...extraRu];
+          }
+        }
+      } catch (_) {}
+
+      let updatedCount = 0;
+      state.board.forEach((tile, idx) => {
+        if (tile.type === "property" && tile.owner === null && idx % 2 === 1) {
+          const candUz = extraUz[updatedCount % extraUz.length];
+          const candRu = extraRu[updatedCount % extraRu.length];
+          tile.name = `${candUz} (Boyitilgan)`;
+          tile.enrichedRuName = `${candRu} (Обогащено)`;
+          tile.price += 20;
+          tile.rent += 5;
+          updatedCount++;
+        }
+      });
+
+      renderAll();
+      syncOnlineState();
+      const msg =
+        uiLang === "ru"
+          ? `Поле обновлено: обогащено ${updatedCount} свободных клеток.`
+          : `Maydon yangilandi: ${updatedCount} ta boʻsh katak boyitildi.`;
+      addLogOnly(msg);
+      speak(msg);
+    }
+
+    const STORAGE_KEY_QA = "monopoly_questions_v9";
+    const STORAGE_KEY_API = "monopoly_gemini_key_v1";
+
+    function loadSavedQuestions() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_QA) || "[]");
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveQuestions(list) {
+      localStorage.setItem(STORAGE_KEY_QA, JSON.stringify(list));
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById("questionsList");
+      const list = loadSavedQuestions();
+      if (!list.length) {
+        container.innerHTML = `<p style="font-size:0.9rem; color:var(--muted); margin-top:8px;">${
+          uiLang === "ru" ? "Вопросов пока нет." : "Hali savollar qoldirilmagan."
+        }</p>`;
+        return;
+      }
+      container.innerHTML = list
+        .map(
+          (item) => `
+          <div class="qa-item">
+            <div><strong>❓ ${uiLang === "ru" ? "Вопрос" : "Savol"}:</strong> ${escapeHtml(item.question)}</div>
+            <div style="margin-top:4px; color:#bbf7d0;"><strong>🤖 ${uiLang === "ru" ? "Ответ" : "Javob"}:</strong> ${escapeHtml(
+              item.answer || "..."
+            )}</div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    async function askGemini(promptText, apiKey) {
+      const systemContext =
+        uiLang === "ru"
+          ? "Ты помощник игры Монополия v9.2. Отвечай строго на русском языке, кратко и по делу."
+          : "Sen Monopoliya v9.2 oʻyini yordamchisisan. Javoblarni faqat oʻzbek tilida, aniq va qisqa ber.";
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`;
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${systemContext}\n\n${promptText}` }] }]
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(
+          uiLang === "ru"
+            ? `Ошибка API (${res.status}): ${errText.slice(0, 120)}`
+            : `API xatosi (${res.status}): ${errText.slice(0, 120)}`
+        );
+      }
+
+      const data = await res.json();
+      return (
+        data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ||
+        (uiLang === "ru" ? "Получен пустой ответ." : "Boʻsh javob qaytdi.")
+      ).trim();
+    }
+
+    async function handleSubmitQuestion() {
+      const keyInput = document.getElementById("geminiKeyInput");
+      const qInput = document.getElementById("questionTextarea");
+      const apiKey = keyInput.value.trim();
+      const question = qInput.value.trim();
+
+      if (apiKey) localStorage.setItem(STORAGE_KEY_API, apiKey);
+      if (!question) {
+        speak(uiLang === "ru" ? "Сначала введите ваш вопрос." : "Avval savolingizni kiriting.");
+        qInput.focus();
+        return;
+      }
+
+      const list = loadSavedQuestions();
+      let answer =
+        uiLang === "ru"
+          ? "Вопрос сохранён. Укажите ключ Gemini API для получения ответа."
+          : "Savolingiz saqlandi. Javob olish uchun Gemini API kalitini kiriting.";
+
+      if (apiKey) {
+        answer = uiLang === "ru" ? "Запрос к Gemini..." : "Geminiʼdan javob olinmoqda...";
+        list.unshift({ question, answer, time: Date.now() });
+        saveQuestions(list);
+        renderQuestions();
+
+        try {
+          answer = await askGemini(question, apiKey);
+        } catch (err) {
+          answer = err.message;
+        }
+        list[0].answer = answer;
+        saveQuestions(list);
+        renderQuestions();
+        speak(answer.slice(0, 200));
+      } else {
+        list.unshift({ question, answer, time: Date.now() });
+        saveQuestions(list);
+        renderQuestions();
+        speak(uiLang === "ru" ? "Вопрос сохранён." : "Savolingiz saqlandi.");
+      }
+      qInput.value = "";
+    }
+
+    // =========================================================================
+    // 10. INTERFEYSNI CHIZISH (RENDER)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderHostAdminPanel() {
+      const panel = document.getElementById("hostAdminPanel");
+      const listEl = document.getElementById("hostAdminMembersList");
+      const blockedEl = document.getElementById("hostBlockedList");
+
+      if (state.mode !== "online_host" || !peer) {
+        panel.style.display = "none";
+        return;
+      }
+
+      panel.style.display = "block";
+      const guests = state.players.filter((p) => !p.isBot && p.peerId !== myPeerId);
+
+      if (!guests.length) {
+        listEl.innerHTML = `<div style="font-size:0.88rem; color:var(--muted);">${escapeHtml(t("noGuestsYet"))}</div>`;
+      } else {
+        listEl.innerHTML = guests
+          .map(
+            (g) => `
+            <div class="admin-member-row">
+              <div>
+                <strong>${escapeHtml(g.name)}</strong>
+                ${g.bankrupt ? `<span class="badge">${escapeHtml(t("bankruptText"))}</span>` : ""}
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn-warn" style="padding:4px 8px;" onclick="adminKickOrBlockMember('${escapeHtml(g.peerId)}', false)">
+                  ${escapeHtml(t("kickBtn"))}
+                </button>
+                <button type="button" class="btn-danger" style="padding:4px 8px;" onclick="adminKickOrBlockMember('${escapeHtml(g.peerId)}', true)">
+                  ${escapeHtml(t("blockBtn"))}
+                </button>
+              </div>
+            </div>
+          `
+          )
+          .join("");
+      }
+
+      if (state.blockedPeers.length > 0) {
+        blockedEl.innerHTML =
+          `<strong>${escapeHtml(t("blockedListPrefix"))}:</strong> ` +
+          state.blockedPeers
+            .map(
+              (b) =>
+                `${escapeHtml(b.name)} <button type="button" style="padding:2px 6px; font-size:0.8rem;" onclick="adminUnblockPeer('${escapeHtml(
+                  b.peerId
+                )}')">${escapeHtml(t("unblockBtn"))}</button>`
+            )
+            .join(", ");
+      } else {
+        blockedEl.innerHTML = "";
+      }
+    }
+
+    function renderPlayers() {
+      const container = document.getElementById("playersContainer");
+      const gameStarted = state.phase !== "NOT_STARTED" && state.phase !== "GAME_OVER";
+      container.innerHTML = state.players
+        .map((p, idx) => {
+          const ownedCount = state.board.filter((t) => t.owner === p.id).length;
+          const isTurn = gameStarted && idx === state.currentTurn && !p.bankrupt;
+          const tileName = getTileDisplayName(state.board[p.position]);
+          const badgeHtml = p.isBot
+            ? `<span class="badge badge-bot">${escapeHtml(t("botBadge"))}</span>`
+            : p.isAdmin
+            ? `<span class="badge badge-admin">${escapeHtml(t("adminBadge"))}</span>`
+            : state.mode.startsWith("online")
+            ? `<span class="badge badge-online">${escapeHtml(t("onlineBadge"))}</span>`
+            : `<span class="badge">${escapeHtml(t("youBadge"))}</span>`;
+
+          const statusWord = p.bankrupt
+            ? t("bankruptText")
+            : p.inJail
+            ? `${t("jailedText")} (${p.jailTurns}/3)`
+            : isPaused && gameStarted
+            ? t("pausedText")
+            : isTurn
+            ? t("turnText")
+            : t("waitingText");
+
+          const ariaLabel =
+            uiLang === "ru"
+              ? `${p.name}. ${t("moneyLabel")}: ${p.money}, ${t("propsLabel")}: ${ownedCount}, ${t("tileLabel")}: ${tileName}. Нажмите для подробностей.`
+              : `${p.name}. Puli ${p.money} dollar, ${ownedCount} ta katak, joyi ${tileName}. Batafsil maʼlumot uchun bosing.`;
+
+          return `
+            <button
+              type="button"
+              class="player-card-btn ${isTurn ? "active" : ""} ${p.bankrupt ? "bankrupt" : ""}"
+              aria-label="${escapeHtml(ariaLabel)}"
+              onclick="inspectPlayerCard(${p.id})"
+            >
+              <div>
+                <span class="token-dot" style="background:${p.color};"></span>
+                <strong>${escapeHtml(p.name)}</strong> ${badgeHtml}
+              </div>
+              <div>💰 ${escapeHtml(t("moneyLabel"))}: <strong>$${p.money}</strong></div>
+              <div>📍 ${escapeHtml(t("tileLabel"))}: #${p.position} — ${escapeHtml(tileName)}</div>
+              <div>🏘️ ${escapeHtml(t("propsLabel"))}: <strong>${ownedCount}</strong> | ${escapeHtml(statusWord)}</div>
+            </button>
+          `;
+        })
+        .join("");
+
+      renderDetailPanelOnly();
+    }
+
+    function renderBoard() {
+      const container = document.getElementById("boardContainer");
+      const activePos = state.phase !== "NOT_STARTED" ? currentPlayer()?.position : null;
+      container.innerHTML = state.board
+        .map((tile) => {
+          const tokensHere = state.players.filter((p) => !p.bankrupt && p.position === tile.id);
+          const ownerObj = tile.owner !== null ? state.players[tile.owner] : null;
+          const isCurrent = activePos !== null && tile.id === activePos;
+          const tileName = getTileDisplayName(tile);
+
+          let extraInfo = "";
+          if (["property", "railroad", "utility"].includes(tile.type)) {
+            extraInfo = `${t("priceShort")}: $${tile.price} | ${t("rentShort")}: $${calculateRent(tile, 7)}`;
+            if (tile.houses) extraInfo += ` | ${t("housesShort")}: ${tile.houses}`;
+            if (tile.onAuction && tile.owner === null) extraInfo += ` | ${t("auctionTag")}`;
+            if (tile.mortgaged) extraInfo += ` | ${t("mortgagedTag")}`;
+            extraInfo += `<br/>${t("ownerLabel")}: ${ownerObj ? escapeHtml(ownerObj.name) : t("freeTile")}`;
+          } else if (tile.type === "tax") {
+            extraInfo = `${t("taxShort")}: $${tile.amount}`;
+          } else {
+            extraInfo = t("specialTile");
+          }
+
+          const dotsHtml = tokensHere
+            .map((p) => `<span class="token-dot" title="${escapeHtml(p.name)}" style="background:${p.color};"></span>`)
+            .join("");
+
+          return `
+            <div class="tile ${isCurrent ? "current-pos" : ""}">
+              <div class="color-bar" style="background:${tile.color || "#64748b"};"></div>
+              <div><strong>#${tile.id} ${escapeHtml(tileName)}</strong></div>
+              <div style="font-size:0.84rem; color:var(--muted); margin-top:4px;">${extraInfo}</div>
+              <div style="margin-top:6px; min-height:18px;">${dotsHtml}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderLogs() {
+      const box = document.getElementById("logContainer");
+      box.innerHTML = state.logs.map((l) => `<div class="log-item">${escapeHtml(l)}</div>`).join("");
+    }
+
+    function updateControls() {
+      const startBtn = document.getElementById("startGameBtn");
+      const pauseBtn = document.getElementById("pauseGameBtn");
+      const earlyFinishBtn = document.getElementById("earlyFinishBtn");
+
+      const isActiveMatch = state.phase !== "NOT_STARTED" && state.phase !== "GAME_OVER";
+
+      if (!isActiveMatch) {
+        startBtn.style.display = "inline-block";
+        startBtn.textContent = t("startGameBtn");
+        pauseBtn.style.display = "none";
+        pauseBtn.setAttribute("aria-pressed", "false");
+        earlyFinishBtn.style.display = "none";
+      } else {
+        startBtn.style.display = "none";
+        pauseBtn.style.display = "inline-block";
+        pauseBtn.setAttribute("aria-pressed", String(isPaused));
+        pauseBtn.textContent = isPaused ? t("resumeGameBtn") : t("pauseGameBtn");
+        earlyFinishBtn.style.display = isPaused ? "inline-block" : "none";
+      }
+
+      const p = currentPlayer();
+      const tile = p ? state.board[p.position] : null;
+      const myTurn = isMyTurn();
+
+      const canBuy =
+        myTurn &&
+        state.phase === "ACTION" &&
+        tile &&
+        ["property", "railroad", "utility"].includes(tile.type) &&
+        tile.owner === null &&
+        !tile.onAuction &&
+        p.money >= tile.price;
+
+      const hasBuildable =
+        myTurn &&
+        state.board.some((t) => t.type === "property" && t.owner === p.id && !t.mortgaged && (t.houses || 0) < 4);
+
+      const hasMortgageable =
+        myTurn &&
+        state.board.some((t) => t.owner === p.id && (t.houses || 0) === 0);
+
+      document.getElementById("rollDiceBtn").disabled = !myTurn || state.phase !== "ROLL";
+      document.getElementById("buyPropBtn").disabled = !canBuy;
+      document.getElementById("buildHouseBtn").disabled = !hasBuildable;
+      document.getElementById("mortgageBtn").disabled = !hasMortgageable;
+      document.getElementById("payJailFineBtn").disabled = !myTurn || !p?.inJail || p.money < 50;
+      document.getElementById("endTurnBtn").disabled = !myTurn || state.phase === "ROLL";
+
+      const banner = document.getElementById("statusBanner");
+      if (state.phase === "NOT_STARTED") {
+        banner.textContent =
+          state.mode.startsWith("online")
+            ? `⏳ ${t("lobbyBanner").replace("{n}", String(state.players.length))}`
+            : `⏸️ ${t("notStartedBanner")}`;
+      } else if (state.phase === "GAME_OVER") {
+        const leader = getLeaderPlayer();
+        if (endedEarly) {
+          banner.textContent = `🛑 ${t("earlyEndedBanner").replace("{leader}", leader ? leader.name : "?")}`;
+        } else if (state.gameVariant === "single_loser") {
+          const loser = state.players.find((item) => item.id === state.firstLoserId);
+          banner.textContent = `🏁 ${t("gameOverLoserBanner")
+            .replace("{loser}", loser ? loser.name : "?")
+            .replace("{leader}", leader ? leader.name : "?")}`;
+        } else {
+          const winner = activePlayers()[0] || leader;
+          banner.textContent = `🏆 ${t("gameOverWinnerBanner").replace("{winner}", winner ? winner.name : "?")}`;
+        }
+      } else if (isPaused) {
+        banner.textContent = t("pausedBanner");
+      } else if (p) {
+        const variantShort = state.gameVariant === "single_loser" ? t("variantSingleLoser") : t("variantSingleWinner");
+        const specNote = isOrganizerSpectating() ? ` ${t("spectatorTag")}` : "";
+        banner.textContent = `[${variantShort}]${specNote} ${p.name} ${myTurn ? t("yourTurnTag") : ""} | ${t("moneyLabel")}: $${p.money} | #${p.position} (${getTileDisplayName(tile)})`;
+      }
+    }
+
+    function renderAll() {
+      renderHostAdminPanel();
+      renderOnlineChat();
+      renderPlayers();
+      renderAuctionPanel();
+      renderBoard();
+      renderLogs();
+      updateControls();
+    }
+
+    function readCurrentStatusAloud() {
+      if (state.phase === "NOT_STARTED") {
+        speak(t("notStartedBanner"));
+        return;
+      }
+      if (isPaused) {
+        speak(t("pausedBanner"));
+        return;
+      }
+      const p = currentPlayer();
+      if (!p) return;
+      const tileName = getTileDisplayName(state.board[p.position]);
+      const msg =
+        uiLang === "ru"
+          ? `Ходит ${p.name}. Деньги: ${p.money} долларов. Клетка: ${tileName}.`
+          : `Hozir ${p.name} navbati. Mablagʻi ${p.money} dollar. Katak: ${tileName}.`;
+      speak(msg);
+    }
+
+    function showRulesHelp() {
+      const msg =
+        uiLang === "ru"
+          ? "Правила: игра начинается после нажатия кнопки «Начать игру». В режиме «Один победитель» игра продолжается до последнего выжившего игрока, даже если организатор обанкротился — он наблюдает за игрой, а имущество банкрота уходит на аукцион."
+          : "Qoidalar: oʻyin «Oʻyinni boshlash» tugmasi bosilgach boshlanadi. «Bitta gʻolib» turida tashkilotchi bankrot boʻlsa ham oxirgi 1 nafar gʻolib qolguncha oʻyin davom etadi, bankrot mulklari esa auksionga chiqadi.";
+      speak(msg);
+    }
+
+    // =========================================================================
+    // 11. HODISALAR VA ISHGA TUSHIRISH
+    // =========================================================================
+    document.getElementById("uiLangSelect").addEventListener("change", (e) => {
+      uiLang = e.target.value === "ru" ? "ru" : "uz";
+      const me = state.players.find((p) => p.peerId === myPeerId || (!p.isBot && state.mode === "offline"));
+      if (me) me.lang = uiLang;
+      if (state.mode === "online_host") syncOnlineState();
+      localStorage.setItem(STORAGE_KEY_LANG, uiLang);
+      syncLangToAndroidTts();
+      applyStaticTranslations();
+      populateTtsEngines();
+      renderQuestions();
+
+      // Agar o'yin hali boshlanmagan bo'lsa, bot ismlarini ham tanlangan tilga moslaymiz
+      if (state.phase === "NOT_STARTED" && state.mode === "offline") {
+        let botIdx = 0;
+        state.players.forEach((p) => {
+          if (p.isBot) {
+            p.name = getBotName(botIdx++);
+          }
+        });
+      }
+
+      renderAll();
+      speak(uiLang === "ru" ? "Выбран русский язык." : "Oʻzbek tili tanlandi.");
+    });
+
+    document.getElementById("boardThemeSelect").addEventListener("change", (e) => {
+      const val = e.target.value;
+      state.boardThemePreference = ["auto", "uzbek", "russia", "international"].includes(val) ? val : "auto";
+      renderAll();
+      if (state.mode === "online_host") syncOnlineState();
+      const eff = resolveEffectiveBoardTheme();
+      const label = getThemeDisplayLabel(eff);
+      speak(uiLang === "ru" ? `Выбрана доска: ${label}` : `Doska tanlandi: ${label}`);
+    });
+
+    document.getElementById("gameVariantSelect").addEventListener("change", (e) => {
+      state.gameVariant = e.target.value === "single_loser" ? "single_loser" : "single_winner";
+      updateVariantHint();
+      updateControls();
+      const label = state.gameVariant === "single_loser" ? t("variantSingleLoser") : t("variantSingleWinner");
+      speak(uiLang === "ru" ? `Вид игры: ${label}` : `Oʻyin turi: ${label}`);
+    });
+
+    document.getElementById("ttsEngineSelect").addEventListener("change", (e) => {
+      selectedEngineOrVoice = e.target.value;
+      localStorage.setItem(STORAGE_KEY_TTS_ENGINE, selectedEngineOrVoice);
+
+      if (hasAndroidTts() && typeof window.AndroidTTS.setEngine === "function") {
+        window.AndroidTTS.setEngine(selectedEngineOrVoice);
+        schedulePreviewTts(650);
+      } else {
+        schedulePreviewTts(200);
+      }
+    });
+
+    document.getElementById("ttsRateRange").addEventListener("input", (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById("ttsRateLabel").textContent = `${val.toFixed(1)}x`;
+    });
+
+    document.getElementById("ttsRateRange").addEventListener("change", (e) => {
+      updateTtsRate(parseFloat(e.target.value), true);
+    });
+
+    document.getElementById("rateDownBtn").addEventListener("click", () => {
+      updateTtsRate(ttsRate - 0.1, true);
+    });
+
+    document.getElementById("rateUpBtn").addEventListener("click", () => {
+      updateTtsRate(ttsRate + 0.1, true);
+    });
+
+    document.getElementById("previewTtsBtn").addEventListener("click", previewTtsVoice);
+    document.getElementById("refreshEnginesBtn").addEventListener("click", () => {
+      populateTtsEngines();
+      schedulePreviewTts(300);
+    });
+
+    document.getElementById("gameModeSelect").addEventListener("change", (e) => {
+      const val = e.target.value;
+      const offPanel = document.getElementById("offlinePanel");
+      const onPanel = document.getElementById("onlinePanel");
+      if (val === "offline") {
+        offPanel.style.display = "block";
+        onPanel.style.display = "none";
+        destroyPeer();
+        state.mode = "offline";
+        prepareLobbyWithoutStarting(Number(document.getElementById("botCountSelect").value) || 2);
+      } else {
+        offPanel.style.display = "none";
+        onPanel.style.display = "block";
+        clearBotTimer();
+        isPaused = false;
+        endedEarly = false;
+        state.mode = val;
+        state.phase = "NOT_STARTED";
+        renderAll();
+      }
+    });
+
+    document.getElementById("botCountSelect").addEventListener("change", (e) => {
+      if (state.mode === "offline" && state.phase === "NOT_STARTED") {
+        prepareLobbyWithoutStarting(Number(e.target.value) || 2);
+      }
+    });
+
+    document.getElementById("botSpeedSelect").addEventListener("change", (e) => {
+      botStepDelayMs = Number(e.target.value) || 3500;
+      const label = e.target.options[e.target.selectedIndex].text;
+      speak(uiLang === "ru" ? `Скорость бота: ${label}` : `Bot tezligi: ${label}`);
+    });
+
+    document.getElementById("startGameBtn").addEventListener("click", startGameByButton);
+    document.getElementById("pauseGameBtn").addEventListener("click", togglePauseGame);
+    document.getElementById("earlyFinishBtn").addEventListener("click", finishGameEarly);
+
+    document.getElementById("addOneBotBtn").addEventListener("click", addBotMidGame);
+    document.getElementById("createRoomBtn").addEventListener("click", createOnlineRoom);
+    document.getElementById("joinRoomBtn").addEventListener("click", joinOnlineRoom);
+    document.getElementById("toggleMicBtn").addEventListener("click", toggleMicrophone);
+    document.getElementById("sendOnlineChatBtn").addEventListener("click", sendOnlineChatMessage);
+    document.getElementById("onlineChatInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        sendOnlineChatMessage();
+      }
+    });
+    document.getElementById("leaveOnlineBtn").addEventListener("click", () => {
+      if (!backExitArmed) {
+        armBackExitWarning();
+      } else {
+        executeVoluntaryMatchLeave();
+      }
+    });
+    document.getElementById("confirmLeaveMatchBtn").addEventListener("click", executeVoluntaryMatchLeave);
+    document.getElementById("cancelLeaveMatchBtn").addEventListener("click", () => {
+      disarmBackExitWarning();
+      speak(uiLang === "ru" ? "Вы остались в игре." : "Siz oʻyinda qoldingiz.");
+    });
+
+    document.getElementById("toggleVoiceBtn").addEventListener("click", (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.target.setAttribute("aria-pressed", String(voiceEnabled));
+      e.target.textContent = voiceEnabled ? t("voiceOn") : t("voiceOff");
+      if (!voiceEnabled) {
+        if (hasAndroidTts() && typeof window.AndroidTTS.stop === "function") window.AndroidTTS.stop();
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      }
+    });
+
+    document.getElementById("toggleSfxBtn").addEventListener("click", (e) => {
+      sfxEnabled = !sfxEnabled;
+      e.target.setAttribute("aria-pressed", String(sfxEnabled));
+      e.target.textContent = sfxEnabled ? t("sfxOn") : t("sfxOff");
+    });
+
+    document.getElementById("enrichBoardBtn").addEventListener("click", enrichBoardFromInternet);
+    document.getElementById("openAuctionBtn").addEventListener("click", () => dispatchAuctionAction("OPEN"));
+    document.getElementById("placeBidBtn").addEventListener("click", () => dispatchAuctionAction("BID"));
+    document.getElementById("passAuctionBtn").addEventListener("click", () => dispatchAuctionAction("PASS"));
+    document.getElementById("rollDiceBtn").addEventListener("click", () => dispatchAction("ROLL"));
+    document.getElementById("buyPropBtn").addEventListener("click", () => dispatchAction("BUY"));
+    document.getElementById("buildHouseBtn").addEventListener("click", () => dispatchAction("BUILD"));
+    document.getElementById("mortgageBtn").addEventListener("click", () => dispatchAction("MORTGAGE"));
+    document.getElementById("payJailFineBtn").addEventListener("click", () => dispatchAction("JAIL_FINE"));
+    document.getElementById("endTurnBtn").addEventListener("click", () => dispatchAction("END_TURN"));
+    document.getElementById("readStateBtn").addEventListener("click", readCurrentStatusAloud);
+    document.getElementById("rulesHelpBtn").addEventListener("click", showRulesHelp);
+
+    document.getElementById("submitQuestionBtn").addEventListener("click", handleSubmitQuestion);
+    document.getElementById("clearQuestionsBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY_QA);
+      renderQuestions();
+      speak(uiLang === "ru" ? "Вопросы очищены." : "Savollar tozalandi.");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        dispatchAction("ROLL");
+      } else if (e.key.toLowerCase() === "b") {
+        dispatchAction("BUY");
+      } else if (e.key.toLowerCase() === "e") {
+        dispatchAction("END_TURN");
+      } else if (e.key.toLowerCase() === "r") {
+        readCurrentStatusAloud();
+      } else if (e.key.toLowerCase() === "h") {
+        showRulesHelp();
+      } else if (e.key.toLowerCase() === "m") {
+        toggleMicrophone();
+      }
+    });
+
+    const savedApiKey = localStorage.getItem(STORAGE_KEY_API);
+    if (savedApiKey) {
+      document.getElementById("geminiKeyInput").value = savedApiKey;
+    }
+    document.getElementById("uiLangSelect").value = uiLang;
+    applyStaticTranslations();
+    updateTtsRate(ttsRate, false);
+    populateTtsEngines();
+    renderQuestions();
+    prepareLobbyWithoutStarting(2);
+  </script>
+</body>
+</html>
